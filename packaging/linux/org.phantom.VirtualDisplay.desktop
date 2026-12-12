@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Phantom
+Comment=Create and manage virtual displays
+Exec=phantom
+Icon=org.phantom.VirtualDisplay
+Terminal=false
+Categories=Utility;System;
+Keywords=virtual;display;monitor;sunshine;streaming;
+StartupNotify=true

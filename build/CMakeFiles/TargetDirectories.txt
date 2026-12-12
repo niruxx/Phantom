@@ -1,0 +1,9 @@
+/home/niruxxdaboi/Documents/GitHub/Phantom/build/CMakeFiles/phantom.dir
+/home/niruxxdaboi/Documents/GitHub/Phantom/build/CMakeFiles/edit_cache.dir
+/home/niruxxdaboi/Documents/GitHub/Phantom/build/CMakeFiles/rebuild_cache.dir
+/home/niruxxdaboi/Documents/GitHub/Phantom/build/CMakeFiles/list_install_components.dir
+/home/niruxxdaboi/Documents/GitHub/Phantom/build/CMakeFiles/install.dir
+/home/niruxxdaboi/Documents/GitHub/Phantom/build/CMakeFiles/install/local.dir
+/home/niruxxdaboi/Documents/GitHub/Phantom/build/CMakeFiles/install/strip.dir
+/home/niruxxdaboi/Documents/GitHub/Phantom/build/CMakeFiles/phantom_autogen_timestamp_deps.dir
+/home/niruxxdaboi/Documents/GitHub/Phantom/build/CMakeFiles/phantom_autogen.dir
