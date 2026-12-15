@@ -15,11 +15,16 @@ class QCheckBox;
 class QGraphicsScene;
 class QGraphicsView;
 class QKeySequenceEdit;
+class QMenu;
+class QSystemTrayIcon;
 
 class MainWindow final : public QMainWindow
 {
 public:
     explicit MainWindow(QWidget *parent = nullptr);
+    bool startsMinimized() const;
+    static QStringList profileNames();
+    void startProfile(const QString &profile);
 
 private:
     void startDisplay();
@@ -34,6 +39,20 @@ private:
     void updatePersistenceToggle();
     void resetDisplays();
     void showSettings();
+    void showWindow();
+    void hideWindow();
+    void updateTrayActions();
+    void refreshProfiles();
+    void saveProfile();
+    void deleteProfile();
+    void loadProfile(const QString &profile);
+    void updateProfileTrayMenu();
+    void updateStreamingIntegration();
+    void beginStreamingSession();
+    void finishStreamingSession();
+    void stopStreamingDisplay();
+    void setAutostartEnabled(bool enabled, QString *error = nullptr);
+    void closeEvent(QCloseEvent *event) override;
     bool registerGlobalShortcut(const QKeySequence &shortcut, QString *error = nullptr);
     void confirmCreatedDisplay();
 
@@ -47,18 +66,29 @@ private:
     QLineEdit *passwordEdit_ = nullptr;
     QCheckBox *disableOtherDisplays_ = nullptr;
     QCheckBox *startOnLogin_ = nullptr;
+    QCheckBox *startMinimized_ = nullptr;
+    QCheckBox *autostartEnabled_ = nullptr;
+    QCheckBox *profileStartOnLogin_ = nullptr;
+    QCheckBox *sunshineEnabled_ = nullptr;
+    QCheckBox *moonlightEnabled_ = nullptr;
+    QCheckBox *steamEnabled_ = nullptr;
     QGraphicsScene *displayScene_ = nullptr;
     QGraphicsView *displayMap_ = nullptr;
     QStringList previouslyEnabledOutputs_;
     bool disabledPhysicalOutput_ = false;
     QComboBox *resolutionBox_ = nullptr;
     QComboBox *refreshBox_ = nullptr;
+    QComboBox *profileBox_ = nullptr;
+    QComboBox *sunshineProfile_ = nullptr;
+    QComboBox *moonlightProfile_ = nullptr;
+    QComboBox *steamProfile_ = nullptr;
     QListWidget *outputsList_ = nullptr;
     QLabel *statusLabel_ = nullptr;
     QPushButton *startButton_ = nullptr;
     QPushButton *stopButton_ = nullptr;
     QProcess *virtualMonitor_ = nullptr;
     QTimer *modeTimer_ = nullptr;
+    QTimer *streamingTimer_ = nullptr;
     QString pendingOutput_;
     QString pendingMode_;
     QString pendingUnit_;
@@ -67,5 +97,14 @@ private:
     int pendingRefresh_ = 0;
     int modeAttempts_ = 0;
     bool pendingPersistence_ = false;
+    bool persistenceConfiguredForNextStart_ = false;
+    bool pendingDisableOtherDisplays_ = false;
+    bool streamingSessionActive_ = false;
+    bool streamingStopRequested_ = false;
+    bool streamingConfirmationActive_ = false;
+    QString streamingManagedOutput_;
     QKeySequence resetShortcut_;
+    QSystemTrayIcon *trayIcon_ = nullptr;
+    QMenu *trayMenu_ = nullptr;
+    QMenu *profileMenu_ = nullptr;
 };

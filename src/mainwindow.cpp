@@ -3,6 +3,7 @@
 #include <QApplication>
 #include <QComboBox>
 #include <QCheckBox>
+#include <QCloseEvent>
 #include <QCoreApplication>
 #include <QDialog>
 #include <QDialogButtonBox>
@@ -27,6 +28,7 @@
 #include <QLineEdit>
 #include <QKeySequenceEdit>
 #include <QListWidget>
+#include <QMenu>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QPainter>
@@ -36,6 +38,7 @@
 #include <QSessionManager>
 #include <QSettings>
 #include <QStandardPaths>
+#include <QSystemTrayIcon>
 #include <QTextStream>
 #include <QVBoxLayout>
 #include <QWidget>
@@ -76,6 +79,78 @@ QString persistentUnitPath(const QString &unit)
 QString persistentSettingsPrefix(const QString &output)
 {
     return "displays/" + output + "/";
+}
+
+QString profileSettingsPrefix(const QString &profile)
+{
+    return "profiles/" + profile + "/";
+}
+
+bool validProfileName(const QString &profile)
+{
+    static const QRegularExpression validProfile("^[A-Za-z0-9 _-]{1,32}$");
+    return validProfile.match(profile).hasMatch();
+}
+
+QString autostartPath()
+{
+    return QDir(QStandardPaths::writableLocation(QStandardPaths::ConfigLocation))
+        .filePath("autostart/org.phantom.VirtualDisplay.desktop");
+}
+
+QString processName(const QString &path)
+{
+    return QFileInfo(path).fileName().toLower();
+}
+
+bool processIsRunning(const QStringList &names, bool requireStreamingMarker = false)
+{
+    const QDir proc("/proc");
+    const QStringList processIds = proc.entryList(QDir::Dirs | QDir::NoDotAndDotDot);
+    for (const QString &processId : processIds) {
+        bool numeric = false;
+        processId.toLongLong(&numeric);
+        if (!numeric) continue;
+
+        QFile comm(proc.filePath(processId + "/comm"));
+        if (!comm.open(QIODevice::ReadOnly)) continue;
+        const QString commName = QString::fromUtf8(comm.readAll()).trimmed().toLower();
+
+        QFile cmdline(proc.filePath(processId + "/cmdline"));
+        if (!cmdline.open(QIODevice::ReadOnly)) continue;
+        const QList<QByteArray> arguments = cmdline.readAll().split('\0');
+        QStringList commandParts;
+        for (const QByteArray &argument : arguments) {
+            if (!argument.isEmpty()) commandParts << QString::fromUtf8(argument).toLower();
+        }
+        if (commandParts.isEmpty()) continue;
+
+        const QString executable = processName(commandParts.constFirst());
+        if (!requireStreamingMarker && (names.contains(commName) || names.contains(executable))) {
+            return true;
+        }
+
+        if (requireStreamingMarker && commName.contains("steam") &&
+            commandParts.join(' ').contains("streaming")) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool sunshineIsRunning()
+{
+    return processIsRunning({"sunshine"});
+}
+
+bool moonlightIsRunning()
+{
+    return processIsRunning({"moonlight", "moonlight-qt"});
+}
+
+bool steamRemotePlayIsRunning()
+{
+    return processIsRunning({"steam"}, true);
 }
 
 bool runSystemctl(const QStringList &arguments, QString *error)
@@ -210,6 +285,20 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     form->addRow("VNC password", passwordEdit_);
     form->addRow("Resolution", resolutionBox_);
     form->addRow("Refresh rate (Hz)", refreshBox_);
+    profileBox_ = new QComboBox(settingsGroup);
+    profileBox_->setEditable(true);
+    profileBox_->setInsertPolicy(QComboBox::NoInsert);
+    profileStartOnLogin_ = new QCheckBox("Start this profile on login", settingsGroup);
+    auto *profileActions = new QHBoxLayout;
+    auto *saveProfileButton = new QPushButton("Save profile", settingsGroup);
+    auto *startProfileButton = new QPushButton("Start profile", settingsGroup);
+    auto *deleteProfileButton = new QPushButton("Delete profile", settingsGroup);
+    profileActions->addWidget(saveProfileButton);
+    profileActions->addWidget(startProfileButton);
+    profileActions->addWidget(deleteProfileButton);
+    form->addRow("Profile", profileBox_);
+    form->addRow("", profileStartOnLogin_);
+    form->addRow("", profileActions);
     layout->addWidget(settingsGroup);
 
     auto *actions = new QHBoxLayout;
@@ -250,10 +339,52 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
 
     modeTimer_ = new QTimer(this);
     modeTimer_->setInterval(750);
-    connect(startButton_, &QPushButton::clicked, this, &MainWindow::startDisplay);
+    streamingTimer_ = new QTimer(this);
+    streamingTimer_->setInterval(2000);
+    connect(startButton_, &QPushButton::clicked, this, [this] {
+        pendingDisableOtherDisplays_ = false;
+        startDisplay();
+    });
     connect(stopButton_, &QPushButton::clicked, this, &MainWindow::stopDisplay);
     connect(refreshButton, &QPushButton::clicked, this, &MainWindow::refreshOutputs);
     connect(settingsButton, &QPushButton::clicked, this, &MainWindow::showSettings);
+
+    trayMenu_ = new QMenu(this);
+    auto *showAction = trayMenu_->addAction("Show Phantom");
+    auto *createAction = trayMenu_->addAction("Create display");
+    auto *stopAction = trayMenu_->addAction("Stop selected");
+    auto *resetAction = trayMenu_->addAction("Restore physical displays");
+    trayMenu_->addSeparator();
+    profileMenu_ = trayMenu_->addMenu("Profiles");
+    auto *settingsAction = trayMenu_->addAction("Settings");
+    auto *quitAction = trayMenu_->addAction("Quit");
+    connect(showAction, &QAction::triggered, this, &MainWindow::showWindow);
+    connect(createAction, &QAction::triggered, this, [this] {
+        pendingDisableOtherDisplays_ = false;
+        startDisplay();
+    });
+    connect(stopAction, &QAction::triggered, this, &MainWindow::stopDisplay);
+    connect(resetAction, &QAction::triggered, this, &MainWindow::resetDisplays);
+    connect(settingsAction, &QAction::triggered, this, &MainWindow::showSettings);
+    connect(quitAction, &QAction::triggered, qApp, &QCoreApplication::quit);
+    connect(saveProfileButton, &QPushButton::clicked, this, &MainWindow::saveProfile);
+    connect(startProfileButton, &QPushButton::clicked, this, [this] {
+        startProfile(profileBox_->currentText().trimmed());
+    });
+    connect(deleteProfileButton, &QPushButton::clicked, this, &MainWindow::deleteProfile);
+    connect(profileBox_, qOverload<int>(&QComboBox::activated), this, [this](int index) {
+        loadProfile(profileBox_->itemText(index));
+    });
+
+    trayIcon_ = new QSystemTrayIcon(QApplication::windowIcon(), this);
+    trayIcon_->setToolTip("Phantom — Virtual Displays");
+    trayIcon_->setContextMenu(trayMenu_);
+    connect(trayIcon_, &QSystemTrayIcon::activated, this, [this](QSystemTrayIcon::ActivationReason reason) {
+        if (reason == QSystemTrayIcon::DoubleClick || reason == QSystemTrayIcon::Trigger) {
+            showWindow();
+        }
+    });
+    trayIcon_->show();
 
     auto *shortcutAdaptor = new GlobalShortcutAdaptor(this);
     QDBusConnection bus = QDBusConnection::sessionBus();
@@ -376,6 +507,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
         const QString selected = selectedOutputName();
         if (!selected.isEmpty()) setStatus("Selected " + selected + ".");
         updatePersistenceToggle();
+        updateTrayActions();
     });
     connect(modeTimer_, &QTimer::timeout, this, [this] {
         QString error;
@@ -394,6 +526,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
             modeTimer_->stop();
             setStatus(QString("Created %1 at %2 @ %3 Hz.").arg(pendingOutput_, pendingMode_).arg(pendingRefresh_));
             refreshOutputs();
+            if (streamingStopRequested_) {
+                stopStreamingDisplay();
+                return;
+            }
             confirmCreatedDisplay();
             return;
         }
@@ -401,9 +537,176 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
             modeTimer_->stop();
             setStatus("Display started, but KWin did not expose it in time. Refresh the list and retry the mode if needed. " + error, true);
             refreshOutputs();
+            refreshProfiles();
+            if (streamingStopRequested_) stopStreamingDisplay();
         }
+
     });
+    connect(streamingTimer_, &QTimer::timeout, this, &MainWindow::updateStreamingIntegration);
     refreshOutputs();
+    updateStreamingIntegration();
+}
+
+bool MainWindow::startsMinimized() const
+{
+    QSettings settings;
+    return settings.value("startup/minimized", false).toBool();
+}
+
+QStringList MainWindow::profileNames()
+{
+    QSettings settings;
+    settings.beginGroup("profiles");
+    QStringList profiles = settings.childGroups();
+    settings.endGroup();
+    profiles.sort(Qt::CaseInsensitive);
+    return profiles;
+}
+
+void MainWindow::refreshProfiles()
+{
+    const QString previous = profileBox_->currentText();
+    profileBox_->clear();
+    profileBox_->addItems(profileNames());
+    const int previousIndex = profileBox_->findText(previous);
+    if (previousIndex >= 0) {
+        profileBox_->setCurrentIndex(previousIndex);
+    } else {
+        QSettings settings;
+        const QString lastUsed = settings.value("profiles/lastUsed").toString();
+        const int lastUsedIndex = profileBox_->findText(lastUsed);
+        if (lastUsedIndex >= 0) profileBox_->setCurrentIndex(lastUsedIndex);
+    }
+    if (profileBox_->count() > 0) loadProfile(profileBox_->currentText());
+    updateProfileTrayMenu();
+}
+
+void MainWindow::saveProfile()
+{
+    const QString profile = profileBox_->currentText().trimmed();
+    if (!validProfileName(profile)) {
+        setStatus("Enter a profile name using letters, numbers, spaces, hyphens, or underscores.", true);
+        return;
+    }
+    const auto resolution = QRegularExpression("^(\\d{3,5})x(\\d{3,5})$")
+                                .match(resolutionBox_->currentText().trimmed());
+    static const QRegularExpression validName("^[A-Za-z0-9_-]{1,32}$");
+    bool refreshOk = false;
+    const int refresh = refreshBox_->currentText().trimmed().toInt(&refreshOk);
+    if (!validName.match(nameEdit_->text().trimmed()).hasMatch() ||
+        !resolution.hasMatch() || !refreshOk || refresh < 24 || refresh > 360) {
+        setStatus("Enter a valid display name, resolution, and refresh rate before saving the profile.", true);
+        return;
+    }
+
+    QSettings settings;
+    const QString prefix = profileSettingsPrefix(profile);
+    settings.setValue(prefix + "name", nameEdit_->text().trimmed());
+    settings.setValue(prefix + "resolution", resolutionBox_->currentText().trimmed());
+    settings.setValue(prefix + "refresh", refresh);
+    settings.setValue(prefix + "password", passwordEdit_->text());
+    settings.setValue(prefix + "startOnLogin", profileStartOnLogin_->isChecked());
+    settings.setValue(prefix + "disableOtherDisplays", disableOtherDisplays_->isChecked());
+    settings.setValue("profiles/lastUsed", profile);
+    settings.sync();
+    QFile settingsFile(settings.fileName());
+    if (!settingsFile.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner)) {
+        setStatus("Could not secure the saved profile.", true);
+        return;
+    }
+
+    if (profileStartOnLogin_->isChecked()) {
+        QString error;
+        settings.setValue("startup/profile", profile);
+        settings.sync();
+        setAutostartEnabled(true, &error);
+        if (!error.isEmpty()) {
+            setStatus("Profile saved, but login startup could not be enabled: " + error, true);
+            return;
+        }
+    } else if (settings.value("startup/profile").toString() == profile) {
+        settings.remove("startup/profile");
+        settings.sync();
+    }
+
+    refreshProfiles();
+    setStatus("Saved profile " + profile + ".");
+}
+
+void MainWindow::loadProfile(const QString &profile)
+{
+    if (!validProfileName(profile)) return;
+    QSettings settings;
+    const QString prefix = profileSettingsPrefix(profile);
+    if (!settings.contains(prefix + "resolution")) return;
+
+    nameEdit_->setText(settings.value(prefix + "name").toString());
+    resolutionBox_->setCurrentText(settings.value(prefix + "resolution").toString());
+    refreshBox_->setCurrentText(settings.value(prefix + "refresh").toString());
+    passwordEdit_->setText(settings.value(prefix + "password").toString());
+    profileStartOnLogin_->setChecked(settings.value(prefix + "startOnLogin", false).toBool());
+    pendingDisableOtherDisplays_ = settings.value(prefix + "disableOtherDisplays", false).toBool();
+    settings.setValue("profiles/lastUsed", profile);
+    settings.sync();
+    setStatus("Loaded profile " + profile + ".");
+}
+
+void MainWindow::deleteProfile()
+{
+    const QString profile = profileBox_->currentText().trimmed();
+    if (!validProfileName(profile)) {
+        setStatus("Select a valid profile to delete.", true);
+        return;
+    }
+    if (QMessageBox::question(this, "Delete profile",
+                              "Delete profile " + profile + "?",
+                              QMessageBox::Yes | QMessageBox::No,
+                              QMessageBox::No) != QMessageBox::Yes) {
+        return;
+    }
+
+    QSettings settings;
+    settings.remove(profileSettingsPrefix(profile));
+    if (settings.value("startup/profile").toString() == profile) {
+        settings.remove("startup/profile");
+    }
+    if (settings.value("profiles/lastUsed").toString() == profile) {
+        settings.remove("profiles/lastUsed");
+    }
+    settings.sync();
+    refreshProfiles();
+    setStatus("Deleted profile " + profile + ".");
+}
+
+void MainWindow::startProfile(const QString &profile)
+{
+    if (!validProfileName(profile) || !profileNames().contains(profile)) {
+        setStatus("Select a valid profile to start.", true);
+        return;
+    }
+    loadProfile(profile);
+    pendingDisableOtherDisplays_ = QSettings().value(
+        profileSettingsPrefix(profile) + "disableOtherDisplays", false).toBool();
+    pendingPersistence_ = profileStartOnLogin_->isChecked();
+    persistenceConfiguredForNextStart_ = true;
+    startDisplay();
+}
+
+void MainWindow::updateProfileTrayMenu()
+{
+    if (!profileMenu_) return;
+    profileMenu_->clear();
+    const QStringList profiles = profileNames();
+    if (profiles.isEmpty()) {
+        profileMenu_->addAction("No saved profiles")->setEnabled(false);
+        return;
+    }
+    for (const QString &profile : profiles) {
+        QAction *action = profileMenu_->addAction("Start " + profile);
+        connect(action, &QAction::triggered, this, [this, profile] {
+            startProfile(profile);
+        });
+    }
 }
 
 void MainWindow::startDisplay()
@@ -412,6 +715,10 @@ void MainWindow::startDisplay()
         setStatus("A display is already being created.", true);
         return;
     }
+    if (!persistenceConfiguredForNextStart_) {
+        pendingPersistence_ = startOnLogin_->isChecked();
+    }
+    persistenceConfiguredForNextStart_ = false;
     if (qEnvironmentVariable("XDG_SESSION_TYPE") != "wayland" || !isPlasmaSession()) {
         QMessageBox::warning(this, "Unsupported desktop", "Phantom supports KDE Plasma Wayland sessions.");
         return;
@@ -451,7 +758,6 @@ void MainWindow::startDisplay()
     pendingMode_ = QString("%1x%2").arg(pendingWidth_).arg(pendingHeight_);
     pendingRefresh_ = refresh;
     modeAttempts_ = 0;
-    pendingPersistence_ = startOnLogin_->isChecked();
     QSettings settings;
     const QString prefix = persistentSettingsPrefix(pendingOutput_);
     settings.setValue(prefix + "executable", QStandardPaths::findExecutable("krfb-virtualmonitor"));
@@ -842,6 +1148,33 @@ void MainWindow::showSettings()
         "This global shortcut restores physical displays and stops the selected Phantom virtual display.",
         &dialog));
 
+    QSettings startupSettings;
+    startMinimized_ = new QCheckBox("Start minimized in the system tray", &dialog);
+    startMinimized_->setChecked(startupSettings.value("startup/minimized", false).toBool());
+    layout->addWidget(startMinimized_);
+    autostartEnabled_ = new QCheckBox("Start Phantom automatically on login", &dialog);
+    autostartEnabled_->setChecked(QFileInfo::exists(autostartPath()));
+    layout->addWidget(autostartEnabled_);
+
+    layout->addWidget(new QLabel("Streaming integration", &dialog));
+    QSettings streamingSettings;
+    const QStringList profiles = profileNames();
+    auto addStreamingRule = [&](const QString &label, QCheckBox **enabled,
+                                QComboBox **profile, const QString &key) {
+        *enabled = new QCheckBox(label, &dialog);
+        (*enabled)->setChecked(streamingSettings.value("streaming/" + key + "/enabled", false).toBool());
+        *profile = new QComboBox(&dialog);
+        (*profile)->addItems(profiles);
+        const QString selectedProfile = streamingSettings.value("streaming/" + key + "/profile").toString();
+        const int profileIndex = (*profile)->findText(selectedProfile);
+        if (profileIndex >= 0) (*profile)->setCurrentIndex(profileIndex);
+        layout->addWidget(*enabled);
+        layout->addWidget(*profile);
+    };
+    addStreamingRule("Sunshine", &sunshineEnabled_, &sunshineProfile_, "sunshine");
+    addStreamingRule("Moonlight", &moonlightEnabled_, &moonlightProfile_, "moonlight");
+    addStreamingRule("Steam Remote Play", &steamEnabled_, &steamProfile_, "steam");
+
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
     layout->addWidget(buttons);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
@@ -854,10 +1187,180 @@ void MainWindow::showSettings()
         }
         QSettings settings;
         settings.setValue("shortcuts/resetDisplays", shortcut.toString(QKeySequence::PortableText));
+        settings.setValue("startup/minimized", startMinimized_->isChecked());
+        settings.setValue("streaming/sunshine/enabled", sunshineEnabled_->isChecked());
+        settings.setValue("streaming/sunshine/profile", sunshineProfile_->currentText());
+        settings.setValue("streaming/moonlight/enabled", moonlightEnabled_->isChecked());
+        settings.setValue("streaming/moonlight/profile", moonlightProfile_->currentText());
+        settings.setValue("streaming/steam/enabled", steamEnabled_->isChecked());
+        settings.setValue("streaming/steam/profile", steamProfile_->currentText());
         resetShortcut_ = shortcut;
+        QString autostartError;
+        setAutostartEnabled(autostartEnabled_->isChecked(), &autostartError);
+        if (!autostartError.isEmpty()) {
+            QMessageBox::warning(&dialog, "Autostart unavailable", autostartError);
+            return;
+        }
+        updateStreamingIntegration();
         dialog.accept();
     });
     dialog.exec();
+}
+
+void MainWindow::updateStreamingIntegration()
+{
+    QSettings settings;
+    const bool sunshineEnabled = settings.value("streaming/sunshine/enabled", false).toBool();
+    const bool moonlightEnabled = settings.value("streaming/moonlight/enabled", false).toBool();
+    const bool steamEnabled = settings.value("streaming/steam/enabled", false).toBool();
+    const bool active = (sunshineEnabled && sunshineIsRunning()) ||
+                        (moonlightEnabled && moonlightIsRunning()) ||
+                        (steamEnabled && steamRemotePlayIsRunning());
+
+    if (active && !streamingSessionActive_) {
+        streamingSessionActive_ = true;
+        beginStreamingSession();
+    } else if (!active && streamingSessionActive_) {
+        streamingSessionActive_ = false;
+        finishStreamingSession();
+    } else if (!active && streamingStopRequested_) {
+        finishStreamingSession();
+    }
+
+    if (sunshineEnabled || moonlightEnabled || steamEnabled) {
+        streamingTimer_->start();
+    } else {
+        streamingTimer_->stop();
+    }
+}
+
+void MainWindow::beginStreamingSession()
+{
+    QSettings settings;
+    QString profile;
+    if (settings.value("streaming/sunshine/enabled", false).toBool() && sunshineIsRunning()) {
+        profile = settings.value("streaming/sunshine/profile").toString();
+    } else if (settings.value("streaming/moonlight/enabled", false).toBool() && moonlightIsRunning()) {
+        profile = settings.value("streaming/moonlight/profile").toString();
+    } else if (settings.value("streaming/steam/enabled", false).toBool() && steamRemotePlayIsRunning()) {
+        profile = settings.value("streaming/steam/profile").toString();
+    }
+
+    if (!profileNames().contains(profile)) {
+        setStatus("Streaming integration is enabled, but its profile is missing.", true);
+        return;
+    }
+    loadProfile(profile);
+    pendingDisableOtherDisplays_ = settings.value(
+        profileSettingsPrefix(profile) + "disableOtherDisplays", false).toBool();
+    pendingPersistence_ = false;
+    persistenceConfiguredForNextStart_ = true;
+    const QString output = "Virtual-Phantom-" + nameEdit_->text().trimmed();
+    for (QGraphicsItem *item : displayScene_->items()) {
+        if (item->data(0).toString() == output) {
+            setStatus("Streaming session detected; the configured display is already active.");
+            return;
+        }
+    }
+    streamingManagedOutput_ = output;
+    streamingStopRequested_ = false;
+    startDisplay();
+}
+
+void MainWindow::finishStreamingSession()
+{
+    if (modeTimer_->isActive() || streamingConfirmationActive_) {
+        streamingStopRequested_ = true;
+        return;
+    }
+    stopStreamingDisplay();
+}
+
+void MainWindow::stopStreamingDisplay()
+{
+    QString error;
+    if (!restorePhysicalDisplays(&error)) {
+        setStatus("Streaming ended, but physical displays could not be restored: " + error, true);
+    }
+    if (!streamingManagedOutput_.isEmpty()) {
+        if (!stopDisplayUnit(streamingManagedOutput_, &error)) {
+            setStatus("Streaming ended, but the virtual display could not be stopped: " + error, true);
+        } else {
+            setStatus("Streaming ended; Phantom restored the previous display setup.");
+        }
+    }
+    streamingManagedOutput_.clear();
+    streamingStopRequested_ = false;
+    streamingConfirmationActive_ = false;
+    refreshOutputs();
+}
+
+void MainWindow::showWindow()
+{
+    show();
+    raise();
+    activateWindow();
+}
+
+void MainWindow::hideWindow()
+{
+    hide();
+}
+
+void MainWindow::updateTrayActions()
+{
+    if (!trayMenu_) return;
+    const QString selected = selectedOutputName();
+    trayMenu_->actions().at(1)->setEnabled(true);
+    trayMenu_->actions().at(2)->setEnabled(selected.startsWith("Virtual-Phantom-"));
+    trayMenu_->actions().at(3)->setEnabled(disabledPhysicalOutput_ ||
+                                           selected.startsWith("Virtual-Phantom-"));
+}
+
+void MainWindow::setAutostartEnabled(bool enabled, QString *error)
+{
+    const QString path = autostartPath();
+    if (!enabled) {
+        if (!QFile::remove(path) && QFileInfo::exists(path)) {
+            if (error) *error = "Could not remove the Phantom autostart entry.";
+        }
+        return;
+    }
+
+    QDir directory(QFileInfo(path).absolutePath());
+    if (!directory.mkpath(".")) {
+        if (error) *error = "Could not create the autostart directory.";
+        return;
+    }
+    QFile file(path);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        if (error) *error = "Could not create the Phantom autostart entry.";
+        return;
+    }
+    QTextStream stream(&file);
+    const QString executable = systemdQuote(QCoreApplication::applicationFilePath());
+    stream << "[Desktop Entry]\n"
+           << "Type=Application\n"
+           << "Name=Phantom\n"
+           << "Comment=Create and manage virtual displays\n"
+           << "Exec=" << executable << "\n"
+           << "Icon=org.phantom.VirtualDisplay\n"
+           << "Terminal=false\n"
+           << "X-KDE-autostart-after=panel\n";
+    file.close();
+    file.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+}
+
+void MainWindow::closeEvent(QCloseEvent *event)
+{
+    if (QSystemTrayIcon::isSystemTrayAvailable()) {
+        hideWindow();
+        event->ignore();
+        trayIcon_->showMessage("Phantom", "Phantom is still running in the system tray.",
+                               QSystemTrayIcon::Information, 3000);
+        return;
+    }
+    event->accept();
 }
 
 bool MainWindow::registerGlobalShortcut(const QKeySequence &shortcut, QString *error)
@@ -902,6 +1405,7 @@ void MainWindow::confirmCreatedDisplay()
 {
     const QString output = pendingOutput_;
     const QString unit = pendingUnit_;
+    streamingConfirmationActive_ = true;
     QMessageBox confirmation(this);
     confirmation.setIcon(QMessageBox::Warning);
     confirmation.setWindowTitle("Confirm virtual display");
@@ -927,6 +1431,12 @@ void MainWindow::confirmCreatedDisplay()
     confirmationTimer.start();
     confirmation.exec();
     confirmationTimer.stop();
+    streamingConfirmationActive_ = false;
+
+    if (streamingStopRequested_) {
+        stopStreamingDisplay();
+        return;
+    }
 
     if (confirmation.clickedButton() == keepDisplay) {
         if (pendingPersistence_) {
@@ -939,6 +1449,9 @@ void MainWindow::confirmCreatedDisplay()
                 setStatus(error, true);
                 return;
             }
+        }
+        if (pendingDisableOtherDisplays_) {
+            disableOtherDisplays_->setChecked(true);
         }
         setStatus("Confirmed " + output + ".");
         return;
@@ -1118,6 +1631,7 @@ void MainWindow::refreshOutputs()
     }
     if (outputsList_->count() == 0) outputsList_->addItem("No outputs found");
     updatePersistenceToggle();
+    updateTrayActions();
 }
 
 QString MainWindow::selectedOutputName() const

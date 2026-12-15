@@ -5,10 +5,10 @@ Windows-style virtual-display service for KDE Plasma.
 
 ## 1. Background and tray mode
 
-- Run minimized in the system tray.
-- Keep the display reset hotkey active without a visible window.
-- Add optional automatic startup on login.
-- Add tray actions for creating, stopping, resetting, and opening displays.
+- [x] Run minimized in the system tray.
+- [x] Keep the display reset hotkey active without a visible window.
+- [x] Add optional automatic startup on login.
+- [x] Add tray actions for creating, stopping, resetting, and opening displays.
 
 ## 2. Persistent background service
 
@@ -19,17 +19,17 @@ Windows-style virtual-display service for KDE Plasma.
 
 ## 3. Automatic display profiles
 
-- Save resolution, refresh rate, VNC password, and output preferences.
-- Recreate the last used display automatically on login.
-- Support multiple named profiles.
-- Allow a profile to be selected from the tray or command line.
+- [x] Save resolution, refresh rate, VNC password, and output preferences.
+- [x] Recreate the last used display automatically on login.
+- [x] Support multiple named profiles.
+- [x] Allow a profile to be selected from the tray or command line.
 
 ## 4. Streaming integration
 
-- Detect Sunshine/Moonlight and Steam streaming sessions.
-- Automatically create a display when streaming starts.
-- Restore physical displays when streaming ends.
-- Support configurable behavior for each streaming application.
+- [x] Detect Sunshine/Moonlight and Steam streaming sessions.
+- [x] Automatically create a display when streaming starts.
+- [x] Restore physical displays when streaming ends.
+- [x] Support configurable behavior for each streaming application.
 
 ## 5. Safer output switching
 
