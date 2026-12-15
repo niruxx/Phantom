@@ -46,9 +46,21 @@ class GlobalShortcutAdaptor final : public QDBusAbstractAdaptor
 {
     Q_OBJECT
     Q_CLASSINFO("D-Bus Interface", "org.kde.kglobalaccel.Component")
+    Q_PROPERTY(QString friendlyName READ friendlyName)
+    Q_PROPERTY(QString uniqueName READ uniqueName)
 
 public:
     explicit GlobalShortcutAdaptor(QObject *parent) : QDBusAbstractAdaptor(parent) {}
+
+    QString friendlyName() const
+    {
+        return "Phantom";
+    }
+
+    QString uniqueName() const
+    {
+        return kDbusService;
+    }
 
 public slots:
     void invokeShortcut(const QString &shortcut)
@@ -576,16 +588,22 @@ bool MainWindow::registerGlobalShortcut(const QKeySequence &shortcut, QString *e
         return false;
     }
 
-    QList<QKeySequence> shortcutKeys;
+    QList<int> shortcutKeys;
     if (!shortcut.isEmpty()) {
-        shortcutKeys << shortcut;
+        for (int i = 0; i < shortcut.count(); ++i) {
+            shortcutKeys << shortcut[i].toCombined();
+        }
     }
     QDBusMessage shortcutMessage = QDBusMessage::createMethodCall(
-        "org.kde.kglobalaccel", "/kglobalaccel", "org.kde.KGlobalAccel", "setShortcutKeys");
-    shortcutMessage << kResetActionId << shortcutKeys << static_cast<quint32>(4);
-    QDBusReply<QList<QKeySequence>> shortcutReply = bus.call(shortcutMessage);
+        "org.kde.kglobalaccel", "/kglobalaccel", "org.kde.KGlobalAccel", "setShortcut");
+    shortcutMessage << kResetActionId << QVariant::fromValue(shortcutKeys) << static_cast<quint32>(4);
+    QDBusReply<QList<int>> shortcutReply = bus.call(shortcutMessage);
     if (!shortcutReply.isValid()) {
         if (error) *error = "KGlobalAccel rejected the shortcut: " + shortcutReply.error().message();
+        return false;
+    }
+    if (shortcutReply.value() != shortcutKeys) {
+        if (error) *error = "That shortcut is already assigned or is unavailable in KDE Plasma.";
         return false;
     }
     return true;
