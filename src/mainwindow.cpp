@@ -20,6 +20,9 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
 #include <QLabel>
 #include <QLineEdit>
 #include <QKeySequenceEdit>
@@ -33,6 +36,7 @@
 #include <QSessionManager>
 #include <QSettings>
 #include <QStandardPaths>
+#include <QTextStream>
 #include <QVBoxLayout>
 #include <QWidget>
 
@@ -41,6 +45,54 @@ constexpr auto kDbusService = "org.phantom.VirtualDisplay";
 constexpr auto kDbusPath = "/org/phantom/VirtualDisplay";
 constexpr auto kResetAction = "resetDisplays";
 const QStringList kResetActionId{kDbusService, kResetAction, "Phantom", "Reset Phantom displays"};
+
+QString systemdQuote(const QString &value)
+{
+    QString quoted = value;
+    quoted.replace("\\", "\\\\");
+    quoted.replace("\"", "\\\"");
+    quoted.replace("\n", "\\n");
+    return "\"" + quoted + "\"";
+}
+
+QString shellQuote(const QString &value)
+{
+    QString quoted = value;
+    quoted.replace("'", "'\"'\"'");
+    return "'" + quoted + "'";
+}
+
+QString persistentUnitDirectory()
+{
+    return QDir(QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation))
+        .filePath("systemd/user");
+}
+
+QString persistentUnitPath(const QString &unit)
+{
+    return QDir(persistentUnitDirectory()).filePath(unit + ".service");
+}
+
+QString persistentSettingsPrefix(const QString &output)
+{
+    return "displays/" + output + "/";
+}
+
+bool runSystemctl(const QStringList &arguments, QString *error)
+{
+    QProcess process;
+    process.start("systemctl", QStringList{"--user"} + arguments);
+    if (!process.waitForStarted(1500) || !process.waitForFinished(5000)) {
+        process.kill();
+        if (error) *error = "systemctl could not run or timed out.";
+        return false;
+    }
+    if (process.exitCode() != 0) {
+        if (error) *error = QString::fromLocal8Bit(process.readAllStandardError()).trimmed();
+        return false;
+    }
+    return true;
+}
 
 class GlobalShortcutAdaptor final : public QDBusAbstractAdaptor
 {
@@ -188,6 +240,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     disableOtherDisplays_ = new QCheckBox("Disable other displays", central);
     disableOtherDisplays_->setToolTip("Keep the selected output enabled and disable the other enabled outputs. If a physical display is disabled, confirm within 30 seconds or the previous display setup is restored.");
     layout->addWidget(disableOtherDisplays_);
+    startOnLogin_ = new QCheckBox("Start selected display at boot", central);
+    startOnLogin_->setToolTip("Create an enabled user-systemd service so this Phantom virtual display starts automatically at boot.");
+    layout->addWidget(startOnLogin_);
     statusLabel_ = new QLabel("Ready", central);
     statusLabel_->setWordWrap(true);
     layout->addWidget(statusLabel_);
@@ -290,9 +345,37 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
         setStatus(enabled ? "Showing only " + selected + "." : "Restored previously enabled displays.");
         refreshOutputs();
     });
+    connect(startOnLogin_, &QCheckBox::toggled, this, [this](bool enabled) {
+        const QString selected = selectedOutputName();
+        if (selected.isEmpty()) {
+            pendingPersistence_ = enabled;
+            return;
+        }
+        if (!selected.startsWith("Virtual-Phantom-")) {
+            startOnLogin_->blockSignals(true);
+            startOnLogin_->setChecked(false);
+            startOnLogin_->blockSignals(false);
+            setStatus("Select a Phantom virtual display to configure startup.", true);
+            return;
+        }
+        QString error;
+        if (!setPersistentOutput(selected, enabled, &error)) {
+            startOnLogin_->blockSignals(true);
+            startOnLogin_->setChecked(!enabled);
+            startOnLogin_->blockSignals(false);
+            setStatus(error, true);
+            return;
+        }
+        setStatus(error.isEmpty()
+                      ? (enabled ? "Enabled startup for " + selected + "."
+                                 : "Disabled startup for " + selected + ".")
+                      : error,
+                  !error.isEmpty());
+    });
     connect(displayScene_, &QGraphicsScene::selectionChanged, this, [this] {
         const QString selected = selectedOutputName();
         if (!selected.isEmpty()) setStatus("Selected " + selected + ".");
+        updatePersistenceToggle();
     });
     connect(modeTimer_, &QTimer::timeout, this, [this] {
         QString error;
@@ -368,6 +451,21 @@ void MainWindow::startDisplay()
     pendingMode_ = QString("%1x%2").arg(pendingWidth_).arg(pendingHeight_);
     pendingRefresh_ = refresh;
     modeAttempts_ = 0;
+    pendingPersistence_ = startOnLogin_->isChecked();
+    QSettings settings;
+    const QString prefix = persistentSettingsPrefix(pendingOutput_);
+    settings.setValue(prefix + "executable", QStandardPaths::findExecutable("krfb-virtualmonitor"));
+    settings.setValue(prefix + "displayName", displayName);
+    settings.setValue(prefix + "mode", pendingMode_);
+    settings.setValue(prefix + "refresh", pendingRefresh_);
+    settings.setValue(prefix + "password", passwordEdit_->text());
+    settings.setValue(prefix + "persistent", false);
+    settings.sync();
+    QFile settingsFile(settings.fileName());
+    if (!settingsFile.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner)) {
+        setStatus("Could not secure the saved display configuration.", true);
+        return;
+    }
 
     virtualMonitor_ = new QProcess(this);
     virtualMonitor_->setProgram("systemd-run");
@@ -407,10 +505,18 @@ void MainWindow::stopDisplay()
         return;
     }
     QString error;
+    QSettings displaySettings;
+    const bool persistent = displaySettings.value(persistentSettingsPrefix(output) + "persistent", false).toBool();
+    if (persistent && !removePersistentOutput(output, &error)) {
+        setStatus(error, true);
+        return;
+    }
     if (!stopDisplayUnit(output, &error)) {
         setStatus(error, true);
         return;
     }
+    displaySettings.remove(persistentSettingsPrefix(output));
+    displaySettings.sync();
     setStatus("Disabled " + output + ".");
     refreshOutputs();
 }
@@ -508,6 +614,189 @@ bool MainWindow::restorePhysicalDisplays(QString *error)
     disableOtherDisplays_->setChecked(false);
     disableOtherDisplays_->blockSignals(false);
     return true;
+}
+
+bool MainWindow::ensureUserLinger(QString *error)
+{
+    QProcess process;
+    process.start("loginctl", {"enable-linger", qEnvironmentVariable("USER")});
+    if (!process.waitForStarted(1500) || !process.waitForFinished(5000)) {
+        process.kill();
+        if (error) *error = "Could not enable user startup at boot.";
+        return false;
+    }
+    if (process.exitCode() != 0) {
+        if (error) *error = "The system could not enable user startup at boot. "
+                            "The display will still start when you log in.";
+        return false;
+    }
+    return true;
+}
+
+bool MainWindow::setPersistentOutput(const QString &output, bool enabled, QString *error)
+{
+    const QString unit = "phantom-vdisplay-" + output.mid(QString("Virtual-").size());
+    const QString unitPath = persistentUnitPath(unit);
+    QSettings settings;
+    const QString prefix = persistentSettingsPrefix(output);
+
+    if (!enabled) {
+        if (!runSystemctl({"disable", unit + ".service"}, error)) return false;
+        if (!runSystemctl({"stop", unit + ".service"}, error)) return false;
+        QFile::remove(unitPath);
+        if (!runSystemctl({"daemon-reload"}, error)) return false;
+        settings.setValue(prefix + "persistent", false);
+        settings.sync();
+
+        const QString executable = settings.value(prefix + "executable").toString();
+        const QString displayName = settings.value(prefix + "displayName").toString();
+        const QString mode = settings.value(prefix + "mode").toString();
+        const QString password = settings.value(prefix + "password").toString();
+        if (executable.isEmpty() || displayName.isEmpty() || mode.isEmpty()) {
+            if (error) *error = "The saved display configuration is incomplete.";
+            return false;
+        }
+        QStringList arguments{"--user", "--unit=" + unit, "--collect", executable,
+                              "--name", displayName, "--resolution", mode};
+        if (!password.isEmpty()) arguments << "--password" << password;
+        QProcess process;
+        process.start("systemd-run", arguments);
+        if (!process.waitForStarted(1500) || !process.waitForFinished(5000) || process.exitCode() != 0) {
+            if (error) *error = "The display was disabled at startup but could not be restarted.";
+            return false;
+        }
+        return true;
+    }
+
+    const QString executable = settings.value(prefix + "executable").toString();
+    const QString displayName = settings.value(prefix + "displayName").toString();
+    const QString mode = settings.value(prefix + "mode").toString();
+    const int refresh = settings.value(prefix + "refresh").toInt();
+    const QString password = settings.value(prefix + "password").toString();
+    if (executable.isEmpty() || displayName.isEmpty() || mode.isEmpty() || refresh < 24 || refresh > 360) {
+        if (error) *error = "The saved display configuration is incomplete.";
+        return false;
+    }
+
+    QDir directory(persistentUnitDirectory());
+    if (!directory.mkpath(".")) {
+        if (error) *error = "Could not create the user-systemd directory.";
+        return false;
+    }
+
+    const QString helperPath = directory.filePath("phantom-apply-mode");
+    QFile helper(helperPath);
+    if (!helper.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        if (error) *error = "Could not create the persistent display mode helper.";
+        return false;
+    }
+    QTextStream helperStream(&helper);
+    helperStream << "#!/bin/sh\n"
+                 << "for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do\n"
+                 << "  if " << shellQuote(QStandardPaths::findExecutable("kscreen-doctor"))
+                 << " \"output.$1.addCustomMode.$2.$3.$4.full\" >/dev/null 2>&1 && "
+                 << shellQuote(QStandardPaths::findExecutable("kscreen-doctor"))
+                 << " \"output.$1.mode.$2x$3@$4\" >/dev/null 2>&1; then\n"
+                 << "    exit 0\n"
+                 << "  fi\n"
+                 << "  sleep 1\n"
+                 << "done\n"
+                 << "exit 0\n";
+    helper.close();
+    helper.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+
+    const QString modeParts = mode;
+    const QStringList dimensions = modeParts.split('x');
+    if (dimensions.size() != 2) {
+        if (error) *error = "The saved display resolution is invalid.";
+        return false;
+    }
+
+    QFile unitFile(unitPath);
+    if (!unitFile.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        if (error) *error = "Could not create the persistent display service.";
+        return false;
+    }
+    QTextStream unitStream(&unitFile);
+    unitStream << "[Unit]\n"
+               << "Description=Phantom virtual display " << displayName << "\n"
+               << "After=graphical-session.target\n\n"
+               << "[Service]\n"
+               << "Type=simple\n"
+               << "ExecStart=" << systemdQuote(executable) << " --name " << systemdQuote(displayName)
+               << " --resolution " << systemdQuote(mode);
+    if (!password.isEmpty()) unitStream << " --password " << systemdQuote(password);
+    unitStream << "\n"
+               << "ExecStartPost=" << systemdQuote(helperPath) << " " << systemdQuote(output)
+               << " " << systemdQuote(dimensions.at(0)) << " " << systemdQuote(dimensions.at(1))
+               << " " << systemdQuote(QString::number(refresh)) << "\n"
+               << "Restart=on-failure\n"
+               << "RestartSec=5\n\n"
+               << "[Install]\n"
+               << "WantedBy=default.target\n";
+    unitFile.close();
+    unitFile.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+
+    if (!runSystemctl({"stop", unit + ".service"}, error)) {
+        QProcess status;
+        status.start("systemctl", {"--user", "is-active", unit + ".service"});
+        status.waitForFinished(1500);
+        if (status.exitCode() == 0) return false;
+    }
+    if (!runSystemctl({"daemon-reload"}, error) ||
+        !runSystemctl({"enable", "--now", unit + ".service"}, error)) {
+        return false;
+    }
+    settings.setValue(prefix + "persistent", true);
+    settings.sync();
+    QFile settingsFile(settings.fileName());
+    if (!settingsFile.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner)) {
+        if (error) *error = "Could not secure the saved display configuration.";
+        return false;
+    }
+
+    QString lingerError;
+    if (!ensureUserLinger(&lingerError)) {
+        if (error) *error = lingerError;
+        return true;
+    }
+    return true;
+}
+
+bool MainWindow::removePersistentOutput(const QString &output, QString *error)
+{
+    const QString unit = "phantom-vdisplay-" + output.mid(QString("Virtual-").size());
+    if (!runSystemctl({"disable", unit + ".service"}, error)) return false;
+    if (!runSystemctl({"stop", unit + ".service"}, error)) return false;
+    QFile::remove(persistentUnitPath(unit));
+    if (!runSystemctl({"daemon-reload"}, error)) return false;
+
+    QSettings settings;
+    settings.setValue(persistentSettingsPrefix(output) + "persistent", false);
+    settings.sync();
+    return true;
+}
+
+void MainWindow::updatePersistenceToggle()
+{
+    const QString selected = selectedOutputName();
+    if (selected.isEmpty()) {
+        startOnLogin_->setEnabled(true);
+        startOnLogin_->blockSignals(true);
+        startOnLogin_->setChecked(pendingPersistence_);
+        startOnLogin_->blockSignals(false);
+        return;
+    }
+    const bool managed = selected.startsWith("Virtual-Phantom-");
+    startOnLogin_->setEnabled(managed);
+    startOnLogin_->blockSignals(true);
+    if (managed) {
+        QSettings settings;
+        startOnLogin_->setChecked(settings.value(persistentSettingsPrefix(selected) + "persistent", false).toBool());
+    } else {
+        startOnLogin_->setChecked(false);
+    }
+    startOnLogin_->blockSignals(false);
 }
 
 void MainWindow::resetDisplays()
@@ -640,6 +929,17 @@ void MainWindow::confirmCreatedDisplay()
     confirmationTimer.stop();
 
     if (confirmation.clickedButton() == keepDisplay) {
+        if (pendingPersistence_) {
+            QString error;
+            if (!setPersistentOutput(output, true, &error)) {
+                setStatus("The display was created, but startup persistence could not be enabled: " + error, true);
+                return;
+            }
+            if (!error.isEmpty()) {
+                setStatus(error, true);
+                return;
+            }
+        }
         setStatus("Confirmed " + output + ".");
         return;
     }
@@ -658,6 +958,9 @@ void MainWindow::confirmCreatedDisplay()
                   ? "The virtual display was not confirmed and was deleted."
                   : "The virtual display was deleted, but physical displays could not be restored: " + restoreError,
               !restored);
+    QSettings settings;
+    settings.remove(persistentSettingsPrefix(output));
+    settings.sync();
     refreshOutputs();
 }
 
@@ -814,6 +1117,7 @@ void MainWindow::refreshOutputs()
         displayScene_->setSceneRect(0, 0, qMax<qreal>(1, disabledX), qMax<qreal>(1, disabledHeight));
     }
     if (outputsList_->count() == 0) outputsList_->addItem("No outputs found");
+    updatePersistenceToggle();
 }
 
 QString MainWindow::selectedOutputName() const

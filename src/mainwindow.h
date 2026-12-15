@@ -28,6 +28,10 @@ private:
     bool setOnlySelectedOutput(const QString &selectedOutput, bool enabled, QString *error = nullptr);
     bool restorePhysicalDisplays(QString *error = nullptr);
     bool stopDisplayUnit(const QString &output, QString *error = nullptr);
+    bool setPersistentOutput(const QString &output, bool enabled, QString *error = nullptr);
+    bool removePersistentOutput(const QString &output, QString *error = nullptr);
+    bool ensureUserLinger(QString *error = nullptr);
+    void updatePersistenceToggle();
     void resetDisplays();
     void showSettings();
     bool registerGlobalShortcut(const QKeySequence &shortcut, QString *error = nullptr);
@@ -42,6 +46,7 @@ private:
     QLineEdit *nameEdit_ = nullptr;
     QLineEdit *passwordEdit_ = nullptr;
     QCheckBox *disableOtherDisplays_ = nullptr;
+    QCheckBox *startOnLogin_ = nullptr;
     QGraphicsScene *displayScene_ = nullptr;
     QGraphicsView *displayMap_ = nullptr;
     QStringList previouslyEnabledOutputs_;
@@ -61,5 +66,6 @@ private:
     int pendingHeight_ = 0;
     int pendingRefresh_ = 0;
     int modeAttempts_ = 0;
+    bool pendingPersistence_ = false;
     QKeySequence resetShortcut_;
 };
