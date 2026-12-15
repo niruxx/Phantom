@@ -71,7 +71,7 @@ CMakeFiles/phantom_autogen: phantom_autogen/timestamp
 phantom_autogen/timestamp: /run/host/usr/lib/qt6/moc
 phantom_autogen/timestamp: CMakeFiles/phantom_autogen.dir/compiler_depend.ts
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --blue --bold --progress-dir=/home/niruxxdaboi/Documents/GitHub/Phantom/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_1) "Automatic MOC for target phantom"
-	/usr/bin/cmake -E cmake_autogen /home/niruxxdaboi/Documents/GitHub/Phantom/build/CMakeFiles/phantom_autogen.dir/AutogenInfo.json Debug
+	/usr/bin/cmake -E cmake_autogen /home/niruxxdaboi/Documents/GitHub/Phantom/build/CMakeFiles/phantom_autogen.dir/AutogenInfo.json Release
 	/usr/bin/cmake -E touch /home/niruxxdaboi/Documents/GitHub/Phantom/build/phantom_autogen/timestamp
 
 CMakeFiles/phantom_autogen.dir/codegen:

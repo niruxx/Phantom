@@ -20,18 +20,15 @@ public:
     explicit MainWindow(QWidget *parent = nullptr);
 
 private:
-    enum class Backend { Unsupported, Kde, Gnome };
-
     void startDisplay();
     void stopDisplay();
     void refreshOutputs();
-    bool setOnlySelectedKdeOutput(const QString &selectedOutput, bool enabled, QString *error = nullptr);
+    bool setOnlySelectedOutput(const QString &selectedOutput, bool enabled, QString *error = nullptr);
 
 private:
     void setStatus(const QString &message, bool error = false);
     bool runKScreenDoctor(const QStringList &arguments, QString *error = nullptr);
-    QStringList readGnomeOutputNames(QString *error = nullptr) const;
-    Backend currentBackend() const;
+    bool isPlasmaSession() const;
     QString selectedOutputName() const;
 
     QLineEdit *nameEdit_ = nullptr;
@@ -56,6 +53,4 @@ private:
     int pendingHeight_ = 0;
     int pendingRefresh_ = 0;
     int modeAttempts_ = 0;
-    Backend backend_ = Backend::Unsupported;
-    QStringList pendingExistingOutputs_;
 };

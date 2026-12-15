@@ -111,7 +111,9 @@ CMakeFiles/phantom.dir/src/mainwindow.cpp.o: \
  /run/host/usr/include/bits/atomic_wide_counter.h \
  /run/host/usr/include/bits/struct_mutex.h \
  /run/host/usr/include/bits/struct_rwlock.h \
- /run/host/usr/include/alloca.h /run/host/usr/include/bits/stdlib-float.h \
+ /run/host/usr/include/alloca.h \
+ /run/host/usr/include/bits/stdlib-bsearch.h \
+ /run/host/usr/include/bits/stdlib-float.h \
  /usr/include/c++/16.2.0/bits/std_abs.h \
  /usr/include/c++/16.2.0/pstl/glue_algorithm_defs.h \
  /usr/include/c++/16.2.0/pstl/execution_defs.h \
@@ -303,7 +305,8 @@ CMakeFiles/phantom.dir/src/mainwindow.cpp.o: \
  /run/host/usr/include/bits/types/__fpos64_t.h \
  /run/host/usr/include/bits/types/struct_FILE.h \
  /run/host/usr/include/bits/types/cookie_io_functions_t.h \
- /run/host/usr/include/bits/stdio_lim.h /usr/include/c++/16.2.0/cerrno \
+ /run/host/usr/include/bits/stdio_lim.h \
+ /run/host/usr/include/bits/stdio.h /usr/include/c++/16.2.0/cerrno \
  /run/host/usr/include/errno.h /run/host/usr/include/bits/errno.h \
  /run/host/usr/include/linux/errno.h /run/host/usr/include/asm/errno.h \
  /run/host/usr/include/asm-generic/errno.h \
@@ -522,8 +525,6 @@ CMakeFiles/phantom.dir/src/mainwindow.cpp.o: \
  /run/host/usr/include/qt6/QtWidgets/QStyle \
  /run/host/usr/include/qt6/QtWidgets/QStyleOptionGraphicsItem \
  /run/host/usr/include/qt6/QtCore/QRegularExpression \
- /run/host/usr/include/qt6/QtCore/QSettings \
- /run/host/usr/include/qt6/QtCore/qsettings.h \
  /run/host/usr/include/qt6/QtCore/QStandardPaths \
  /run/host/usr/include/qt6/QtCore/qstandardpaths.h \
  /run/host/usr/include/qt6/QtWidgets/QVBoxLayout \

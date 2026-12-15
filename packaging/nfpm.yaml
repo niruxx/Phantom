@@ -6,7 +6,7 @@ release: 1
 section: utils
 priority: optional
 maintainer: Phantom contributors
-description: Linux virtual display manager for KDE Plasma and GNOME Wayland
+description: Linux virtual display manager for KDE Plasma Wayland
 vendor: Phantom
 license: LicenseRef-Unknown
 depends:
@@ -14,7 +14,6 @@ depends:
 suggests:
   - krfb
   - kscreen
-  - vmon
 contents:
   - src: build/phantom
     dst: /usr/bin/phantom
