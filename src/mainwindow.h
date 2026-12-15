@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QMainWindow>
+#include <QKeySequence>
 #include <QProcess>
 #include <QStringList>
 #include <QTimer>
@@ -13,6 +14,7 @@ class QPushButton;
 class QCheckBox;
 class QGraphicsScene;
 class QGraphicsView;
+class QKeySequenceEdit;
 
 class MainWindow final : public QMainWindow
 {
@@ -24,6 +26,12 @@ private:
     void stopDisplay();
     void refreshOutputs();
     bool setOnlySelectedOutput(const QString &selectedOutput, bool enabled, QString *error = nullptr);
+    bool restorePhysicalDisplays(QString *error = nullptr);
+    bool stopDisplayUnit(const QString &output, QString *error = nullptr);
+    void resetDisplays();
+    void showSettings();
+    bool registerGlobalShortcut(const QKeySequence &shortcut, QString *error = nullptr);
+    void confirmCreatedDisplay();
 
 private:
     void setStatus(const QString &message, bool error = false);
@@ -53,4 +61,5 @@ private:
     int pendingHeight_ = 0;
     int pendingRefresh_ = 0;
     int modeAttempts_ = 0;
+    QKeySequence resetShortcut_;
 };

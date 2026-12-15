@@ -3,6 +3,13 @@
 #include <QApplication>
 #include <QComboBox>
 #include <QCheckBox>
+#include <QCoreApplication>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QDBusAbstractAdaptor>
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusReply>
 #include <QFontMetrics>
 #include <QFormLayout>
 #include <QGraphicsRectItem>
@@ -15,6 +22,7 @@
 #include <QJsonObject>
 #include <QLabel>
 #include <QLineEdit>
+#include <QKeySequenceEdit>
 #include <QListWidget>
 #include <QMessageBox>
 #include <QPushButton>
@@ -22,11 +30,36 @@
 #include <QStyle>
 #include <QStyleOptionGraphicsItem>
 #include <QRegularExpression>
+#include <QSessionManager>
+#include <QSettings>
 #include <QStandardPaths>
 #include <QVBoxLayout>
 #include <QWidget>
 
 namespace {
+constexpr auto kDbusService = "org.phantom.VirtualDisplay";
+constexpr auto kDbusPath = "/org/phantom/VirtualDisplay";
+constexpr auto kResetAction = "resetDisplays";
+const QStringList kResetActionId{kDbusService, kResetAction, "Phantom", "Reset Phantom displays"};
+
+class GlobalShortcutAdaptor final : public QDBusAbstractAdaptor
+{
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "org.kde.kglobalaccel.Component")
+
+public:
+    explicit GlobalShortcutAdaptor(QObject *parent) : QDBusAbstractAdaptor(parent) {}
+
+public slots:
+    void invokeShortcut(const QString &shortcut)
+    {
+        emit shortcutInvoked(shortcut);
+    }
+
+signals:
+    void shortcutInvoked(const QString &shortcut);
+};
+
 class MonitorTile final : public QGraphicsRectItem
 {
 public:
@@ -94,34 +127,36 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     intro->setWordWrap(true);
     layout->addWidget(intro);
 
-    auto *settings = new QGroupBox("New virtual display", central);
-    auto *form = new QFormLayout(settings);
-    nameEdit_ = new QLineEdit("Stream", settings);
+    auto *settingsGroup = new QGroupBox("New virtual display", central);
+    auto *form = new QFormLayout(settingsGroup);
+    nameEdit_ = new QLineEdit("Stream", settingsGroup);
     nameEdit_->setMaxLength(32);
     nameEdit_->setToolTip("Letters, numbers, hyphens, and underscores only.");
-    passwordEdit_ = new QLineEdit(settings);
+    passwordEdit_ = new QLineEdit(settingsGroup);
     passwordEdit_->setEchoMode(QLineEdit::Password);
     passwordEdit_->setPlaceholderText("Optional");
     passwordEdit_->setToolTip("Passed to krfb-virtualmonitor as --password.");
-    resolutionBox_ = new QComboBox(settings);
+    resolutionBox_ = new QComboBox(settingsGroup);
     resolutionBox_->setEditable(true);
     resolutionBox_->addItems({"1920x1080", "2560x1440", "3840x2160", "1280x720", "1600x900"});
-    refreshBox_ = new QComboBox(settings);
+    refreshBox_ = new QComboBox(settingsGroup);
     refreshBox_->setEditable(true);
     refreshBox_->addItems({"60", "75", "90", "120", "144", "165", "240"});
     form->addRow("Display name", nameEdit_);
     form->addRow("VNC password", passwordEdit_);
     form->addRow("Resolution", resolutionBox_);
     form->addRow("Refresh rate (Hz)", refreshBox_);
-    layout->addWidget(settings);
+    layout->addWidget(settingsGroup);
 
     auto *actions = new QHBoxLayout;
     startButton_ = new QPushButton("Create display", central);
     stopButton_ = new QPushButton("Stop selected", central);
     auto *refreshButton = new QPushButton("Refresh list", central);
+    auto *settingsButton = new QPushButton("Settings", central);
     actions->addWidget(startButton_);
     actions->addWidget(stopButton_);
     actions->addWidget(refreshButton);
+    actions->addWidget(settingsButton);
     layout->addLayout(actions);
 
     outputsList_ = new QListWidget(central);
@@ -151,6 +186,39 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     connect(startButton_, &QPushButton::clicked, this, &MainWindow::startDisplay);
     connect(stopButton_, &QPushButton::clicked, this, &MainWindow::stopDisplay);
     connect(refreshButton, &QPushButton::clicked, this, &MainWindow::refreshOutputs);
+    connect(settingsButton, &QPushButton::clicked, this, &MainWindow::showSettings);
+
+    auto *shortcutAdaptor = new GlobalShortcutAdaptor(this);
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    if (bus.registerService(kDbusService) && bus.registerObject(kDbusPath, this, QDBusConnection::ExportAdaptors)) {
+        connect(shortcutAdaptor, &GlobalShortcutAdaptor::shortcutInvoked, this, [this](const QString &shortcut) {
+            if (shortcut == kResetAction) resetDisplays();
+        });
+    } else {
+        qWarning("Could not register the Phantom DBus service: %s", qPrintable(bus.lastError().message()));
+    }
+
+    QSettings settings;
+    resetShortcut_ = QKeySequence(settings.value("shortcuts/resetDisplays", "Ctrl+Alt+R").toString());
+    QString shortcutError;
+    if (!resetShortcut_.isEmpty() && !registerGlobalShortcut(resetShortcut_, &shortcutError)) {
+        qWarning("Could not register the display reset shortcut: %s", qPrintable(shortcutError));
+    }
+
+    connect(qApp, &QCoreApplication::aboutToQuit, this, [this] {
+        QString error;
+        if (!restorePhysicalDisplays(&error)) {
+            qWarning("Could not restore physical displays before Phantom exited: %s",
+                     qPrintable(error));
+        }
+    });
+    connect(qApp, &QGuiApplication::commitDataRequest, this, [this](QSessionManager &) {
+        QString error;
+        if (!restorePhysicalDisplays(&error)) {
+            qWarning("Could not restore physical displays before session shutdown: %s",
+                     qPrintable(error));
+        }
+    });
     connect(disableOtherDisplays_, &QCheckBox::toggled, this, [this](bool enabled) {
         const QString selected = selectedOutputName();
         if (selected.isEmpty()) {
@@ -231,6 +299,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
             modeTimer_->stop();
             setStatus(QString("Created %1 at %2 @ %3 Hz.").arg(pendingOutput_, pendingMode_).arg(pendingRefresh_));
             refreshOutputs();
+            confirmCreatedDisplay();
             return;
         }
         if (++modeAttempts_ >= 12) {
@@ -321,22 +390,33 @@ void MainWindow::startDisplay()
 void MainWindow::stopDisplay()
 {
     const QString output = selectedOutputName();
-    QString unit;
-    if (output.startsWith("Virtual-Phantom-")) {
-        unit = "phantom-vdisplay-" + output.mid(QString("Virtual-").size());
-    }
-    if (!unit.startsWith("phantom-vdisplay-")) {
+    if (!output.startsWith("Virtual-Phantom-")) {
         setStatus("Select a Phantom-managed virtual display. Physical and unrelated outputs cannot be stopped here.", true);
         return;
     }
-    QProcess service;
-    service.start("systemctl", {"--user", "stop", unit + ".service"});
-    if (!service.waitForStarted(1500) || !service.waitForFinished(5000) || service.exitCode() != 0) {
-        setStatus("Could not stop the Phantom display service. Check that the user service is running.", true);
+    QString error;
+    if (!stopDisplayUnit(output, &error)) {
+        setStatus(error, true);
         return;
     }
     setStatus("Disabled " + output + ".");
     refreshOutputs();
+}
+
+bool MainWindow::stopDisplayUnit(const QString &output, QString *error)
+{
+    if (!output.startsWith("Virtual-Phantom-")) {
+        if (error) *error = "Select a Phantom-managed virtual display.";
+        return false;
+    }
+    const QString unit = "phantom-vdisplay-" + output.mid(QString("Virtual-").size());
+    QProcess service;
+    service.start("systemctl", {"--user", "stop", unit + ".service"});
+    if (!service.waitForStarted(1500) || !service.waitForFinished(5000) || service.exitCode() != 0) {
+        if (error) *error = "Could not stop the Phantom display service. Check that the user service is running.";
+        return false;
+    }
+    return true;
 }
 
 bool MainWindow::runKScreenDoctor(const QStringList &arguments, QString *error)
@@ -405,6 +485,162 @@ bool MainWindow::setOnlySelectedOutput(const QString &selectedOutput, bool enabl
     previouslyEnabledOutputs_ = toRestore;
     disabledPhysicalOutput_ = physicalOutputWillBeDisabled;
     return true;
+}
+
+bool MainWindow::restorePhysicalDisplays(QString *error)
+{
+    if (!disabledPhysicalOutput_) return true;
+
+    if (!setOnlySelectedOutput({}, false, error)) return false;
+    disableOtherDisplays_->blockSignals(true);
+    disableOtherDisplays_->setChecked(false);
+    disableOtherDisplays_->blockSignals(false);
+    return true;
+}
+
+void MainWindow::resetDisplays()
+{
+    QString error;
+    if (!restorePhysicalDisplays(&error)) {
+        setStatus("Could not restore physical displays: " + error, true);
+        return;
+    }
+
+    QString output = selectedOutputName();
+    if (!output.startsWith("Virtual-Phantom-")) {
+        for (QGraphicsItem *item : displayScene_->items()) {
+            const QString name = item->data(0).toString();
+            if (name.startsWith("Virtual-Phantom-")) {
+                output = name;
+                break;
+            }
+        }
+    }
+    if (output.startsWith("Virtual-Phantom-")) {
+        if (!stopDisplayUnit(output, &error)) {
+            setStatus(error, true);
+            return;
+        }
+        setStatus("Restored physical displays and disabled " + output + ".");
+    } else {
+        setStatus("Restored physical displays.");
+    }
+    refreshOutputs();
+}
+
+void MainWindow::showSettings()
+{
+    QDialog dialog(this);
+    dialog.setWindowTitle("Phantom Settings");
+    auto *layout = new QVBoxLayout(&dialog);
+    layout->addWidget(new QLabel("Reset display shortcut", &dialog));
+    auto *shortcutEdit = new QKeySequenceEdit(resetShortcut_, &dialog);
+    shortcutEdit->setClearButtonEnabled(true);
+    layout->addWidget(shortcutEdit);
+    layout->addWidget(new QLabel(
+        "This global shortcut restores physical displays and stops the selected Phantom virtual display.",
+        &dialog));
+
+    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
+    layout->addWidget(buttons);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, [&] {
+        const QKeySequence shortcut = shortcutEdit->keySequence();
+        QString error;
+        if (!registerGlobalShortcut(shortcut, &error)) {
+            QMessageBox::warning(&dialog, "Shortcut unavailable", error);
+            return;
+        }
+        QSettings settings;
+        settings.setValue("shortcuts/resetDisplays", shortcut.toString(QKeySequence::PortableText));
+        resetShortcut_ = shortcut;
+        dialog.accept();
+    });
+    dialog.exec();
+}
+
+bool MainWindow::registerGlobalShortcut(const QKeySequence &shortcut, QString *error)
+{
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    if (!bus.isConnected()) {
+        if (error) *error = "The session D-Bus is unavailable.";
+        return false;
+    }
+
+    QDBusMessage registerMessage = QDBusMessage::createMethodCall(
+        "org.kde.kglobalaccel", "/kglobalaccel", "org.kde.KGlobalAccel", "doRegister");
+    registerMessage << kResetActionId;
+    QDBusReply<void> registerReply = bus.call(registerMessage);
+    if (!registerReply.isValid()) {
+        if (error) *error = "KGlobalAccel is unavailable. Run Phantom in a KDE Plasma session.";
+        return false;
+    }
+
+    QList<QKeySequence> shortcutKeys;
+    if (!shortcut.isEmpty()) {
+        shortcutKeys << shortcut;
+    }
+    QDBusMessage shortcutMessage = QDBusMessage::createMethodCall(
+        "org.kde.kglobalaccel", "/kglobalaccel", "org.kde.KGlobalAccel", "setShortcutKeys");
+    shortcutMessage << kResetActionId << shortcutKeys << static_cast<quint32>(4);
+    QDBusReply<QList<QKeySequence>> shortcutReply = bus.call(shortcutMessage);
+    if (!shortcutReply.isValid()) {
+        if (error) *error = "KGlobalAccel rejected the shortcut: " + shortcutReply.error().message();
+        return false;
+    }
+    return true;
+}
+
+void MainWindow::confirmCreatedDisplay()
+{
+    const QString output = pendingOutput_;
+    const QString unit = pendingUnit_;
+    QMessageBox confirmation(this);
+    confirmation.setIcon(QMessageBox::Warning);
+    confirmation.setWindowTitle("Confirm virtual display");
+    QAbstractButton *keepDisplay = confirmation.addButton("Keep display", QMessageBox::AcceptRole);
+    QAbstractButton *deleteDisplay = confirmation.addButton("Delete display", QMessageBox::RejectRole);
+    confirmation.setDefaultButton(qobject_cast<QPushButton *>(keepDisplay));
+    confirmation.setEscapeButton(deleteDisplay);
+    int secondsRemaining = 30;
+    auto updateConfirmationText = [&confirmation, &output, &secondsRemaining] {
+        confirmation.setText(QString("Keep %1? It will be deleted in %2 seconds unless you confirm.")
+                                 .arg(output).arg(secondsRemaining));
+    };
+    updateConfirmationText();
+    QTimer confirmationTimer;
+    confirmationTimer.setInterval(1000);
+    connect(&confirmationTimer, &QTimer::timeout, &confirmation, [&] {
+        if (--secondsRemaining <= 0) {
+            confirmation.done(0);
+            return;
+        }
+        updateConfirmationText();
+    });
+    confirmationTimer.start();
+    confirmation.exec();
+    confirmationTimer.stop();
+
+    if (confirmation.clickedButton() == keepDisplay) {
+        setStatus("Confirmed " + output + ".");
+        return;
+    }
+
+    QString restoreError;
+    const bool restored = restorePhysicalDisplays(&restoreError);
+    QProcess service;
+    service.start("systemctl", {"--user", "stop", unit + ".service"});
+    if (!service.waitForStarted(1500) || !service.waitForFinished(5000) || service.exitCode() != 0) {
+        setStatus("The virtual display was not confirmed and could not be deleted. Stop it manually."
+                      + (restored ? QString() : " Physical displays could not be restored: " + restoreError),
+                  true);
+        return;
+    }
+    setStatus(restored
+                  ? "The virtual display was not confirmed and was deleted."
+                  : "The virtual display was deleted, but physical displays could not be restored: " + restoreError,
+              !restored);
+    refreshOutputs();
 }
 
 void MainWindow::refreshOutputs()
@@ -586,3 +822,5 @@ void MainWindow::setStatus(const QString &message, bool error)
     statusLabel_->setText(message);
     statusLabel_->setStyleSheet(error ? "color: #b42318" : "");
 }
+
+#include "mainwindow.moc"

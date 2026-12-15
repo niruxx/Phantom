@@ -130,9 +130,10 @@ phantom: CMakeFiles/phantom.dir/build.make
 phantom: CMakeFiles/phantom.dir/compiler_depend.ts
 phantom: /run/host/usr/lib/libQt6Widgets.so.6.12.1
 phantom: /run/host/usr/lib/libQt6Gui.so.6.12.1
+phantom: /run/host/usr/lib/libQt6DBus.so.6.12.1
+phantom: /run/host/usr/lib/libQt6Core.so.6.12.1
 phantom: /run/host/usr/lib/libGLX.so
 phantom: /run/host/usr/lib/libOpenGL.so
-phantom: /run/host/usr/lib/libQt6Core.so.6.12.1
 phantom: CMakeFiles/phantom.dir/link.txt
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir=/home/niruxxdaboi/Documents/GitHub/Phantom/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_4) "Linking CXX executable phantom"
 	$(CMAKE_COMMAND) -E cmake_link_script CMakeFiles/phantom.dir/link.txt --verbose=$(VERBOSE)

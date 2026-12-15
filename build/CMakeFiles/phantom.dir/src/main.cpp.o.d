@@ -428,6 +428,7 @@ CMakeFiles/phantom.dir/src/main.cpp.o: \
  /run/host/usr/include/qt6/QtGui/qcursor.h \
  /run/host/usr/include/qt6/QtGui/qbitmap.h \
  /run/host/usr/include/qt6/QtWidgets/qtabwidget.h \
+ /run/host/usr/include/qt6/QtGui/QKeySequence \
  /run/host/usr/include/qt6/QtCore/QProcess \
  /run/host/usr/include/qt6/QtCore/qprocess.h \
  /run/host/usr/include/qt6/QtCore/qiodevice.h \

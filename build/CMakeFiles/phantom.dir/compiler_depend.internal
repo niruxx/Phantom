@@ -54,7 +54,9 @@ CMakeFiles/phantom.dir/src/main.cpp.o
  /run/host/usr/include/bits/stdint-intn.h
  /run/host/usr/include/bits/stdint-least.h
  /run/host/usr/include/bits/stdint-uintn.h
+ /run/host/usr/include/bits/stdio.h
  /run/host/usr/include/bits/stdio_lim.h
+ /run/host/usr/include/bits/stdlib-bsearch.h
  /run/host/usr/include/bits/stdlib-float.h
  /run/host/usr/include/bits/struct_mutex.h
  /run/host/usr/include/bits/struct_rwlock.h
@@ -546,7 +548,9 @@ CMakeFiles/phantom.dir/src/mainwindow.cpp.o
  /run/host/usr/include/bits/stdint-intn.h
  /run/host/usr/include/bits/stdint-least.h
  /run/host/usr/include/bits/stdint-uintn.h
+ /run/host/usr/include/bits/stdio.h
  /run/host/usr/include/bits/stdio_lim.h
+ /run/host/usr/include/bits/stdlib-bsearch.h
  /run/host/usr/include/bits/stdlib-float.h
  /run/host/usr/include/bits/struct_mutex.h
  /run/host/usr/include/bits/struct_rwlock.h
@@ -609,7 +613,6 @@ CMakeFiles/phantom.dir/src/mainwindow.cpp.o
  /run/host/usr/include/qt6/QtCore/QJsonObject
  /run/host/usr/include/qt6/QtCore/QProcess
  /run/host/usr/include/qt6/QtCore/QRegularExpression
- /run/host/usr/include/qt6/QtCore/QSettings
  /run/host/usr/include/qt6/QtCore/QStandardPaths
  /run/host/usr/include/qt6/QtCore/QStringList
  /run/host/usr/include/qt6/QtCore/QTimer
@@ -717,7 +720,6 @@ CMakeFiles/phantom.dir/src/mainwindow.cpp.o
  /run/host/usr/include/qt6/QtCore/qscopedpointer.h
  /run/host/usr/include/qt6/QtCore/qscopeguard.h
  /run/host/usr/include/qt6/QtCore/qset.h
- /run/host/usr/include/qt6/QtCore/qsettings.h
  /run/host/usr/include/qt6/QtCore/qshareddata.h
  /run/host/usr/include/qt6/QtCore/qshareddata_impl.h
  /run/host/usr/include/qt6/QtCore/qsharedpointer.h

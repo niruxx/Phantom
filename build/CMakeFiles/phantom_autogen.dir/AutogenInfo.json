@@ -535,7 +535,14 @@
 	"HEADER_EXTENSIONS" : [ "h", "hh", "h++", "hm", "hpp", "hxx", "in", "txx" ],
 	"INCLUDE_DIR" : "/home/niruxxdaboi/Documents/GitHub/Phantom/build/phantom_autogen/include",
 	"MOC_COMPILATION_FILE" : "/home/niruxxdaboi/Documents/GitHub/Phantom/build/phantom_autogen/mocs_compilation.cpp",
-	"MOC_DEFINITIONS" : [ "QT_CORE_LIB", "QT_GUI_LIB", "QT_NO_DEBUG", "QT_WIDGETS_LIB" ],
+	"MOC_DEFINITIONS" : 
+	[
+		"QT_CORE_LIB",
+		"QT_DBUS_LIB",
+		"QT_GUI_LIB",
+		"QT_NO_DEBUG",
+		"QT_WIDGETS_LIB"
+	],
 	"MOC_DEPEND_FILTERS" : 
 	[
 		[
@@ -551,6 +558,7 @@
 		"/run/host/usr/include/qt6/QtWidgets",
 		"/run/host/usr/include/qt6/QtGui",
 		"/run/host/usr/include",
+		"/run/host/usr/include/qt6/QtDBus",
 		"/usr/include",
 		"/usr/include/c++/16.2.0",
 		"/usr/include/c++/16.2.0/x86_64-unknown-linux-gnu",

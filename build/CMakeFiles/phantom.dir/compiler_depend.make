@@ -52,7 +52,9 @@ CMakeFiles/phantom.dir/src/main.cpp.o: /home/niruxxdaboi/Documents/GitHub/Phanto
   /run/host/usr/include/bits/stdint-intn.h \
   /run/host/usr/include/bits/stdint-least.h \
   /run/host/usr/include/bits/stdint-uintn.h \
+  /run/host/usr/include/bits/stdio.h \
   /run/host/usr/include/bits/stdio_lim.h \
+  /run/host/usr/include/bits/stdlib-bsearch.h \
   /run/host/usr/include/bits/stdlib-float.h \
   /run/host/usr/include/bits/struct_mutex.h \
   /run/host/usr/include/bits/struct_rwlock.h \
@@ -543,7 +545,9 @@ CMakeFiles/phantom.dir/src/mainwindow.cpp.o: /home/niruxxdaboi/Documents/GitHub/
   /run/host/usr/include/bits/stdint-intn.h \
   /run/host/usr/include/bits/stdint-least.h \
   /run/host/usr/include/bits/stdint-uintn.h \
+  /run/host/usr/include/bits/stdio.h \
   /run/host/usr/include/bits/stdio_lim.h \
+  /run/host/usr/include/bits/stdlib-bsearch.h \
   /run/host/usr/include/bits/stdlib-float.h \
   /run/host/usr/include/bits/struct_mutex.h \
   /run/host/usr/include/bits/struct_rwlock.h \
@@ -606,7 +610,6 @@ CMakeFiles/phantom.dir/src/mainwindow.cpp.o: /home/niruxxdaboi/Documents/GitHub/
   /run/host/usr/include/qt6/QtCore/QJsonObject \
   /run/host/usr/include/qt6/QtCore/QProcess \
   /run/host/usr/include/qt6/QtCore/QRegularExpression \
-  /run/host/usr/include/qt6/QtCore/QSettings \
   /run/host/usr/include/qt6/QtCore/QStandardPaths \
   /run/host/usr/include/qt6/QtCore/QStringList \
   /run/host/usr/include/qt6/QtCore/QTimer \
@@ -714,7 +717,6 @@ CMakeFiles/phantom.dir/src/mainwindow.cpp.o: /home/niruxxdaboi/Documents/GitHub/
   /run/host/usr/include/qt6/QtCore/qscopedpointer.h \
   /run/host/usr/include/qt6/QtCore/qscopeguard.h \
   /run/host/usr/include/qt6/QtCore/qset.h \
-  /run/host/usr/include/qt6/QtCore/qsettings.h \
   /run/host/usr/include/qt6/QtCore/qshareddata.h \
   /run/host/usr/include/qt6/QtCore/qshareddata_impl.h \
   /run/host/usr/include/qt6/QtCore/qsharedpointer.h \
@@ -1233,10 +1235,6 @@ CMakeFiles/phantom.dir/src/main.cpp.o:
 
 /run/host/usr/include/qt6/QtWidgets/qabstractitemdelegate.h:
 
-/run/host/usr/include/qt6/QtGui/qcursor.h:
-
-/run/host/usr/include/qt6/QtGui/qcolor.h:
-
 /run/host/usr/include/qt6/QtCore/qset.h:
 
 /run/host/usr/include/qt6/QtCore/qyieldcpu.h:
@@ -1286,6 +1284,8 @@ CMakeFiles/phantom.dir/src/main.cpp.o:
 /usr/include/c++/16.2.0/tr1/hypergeometric.tcc:
 
 /run/host/usr/include/qt6/QtCore/qstringlist.h:
+
+/run/host/usr/include/bits/stdio.h:
 
 /usr/include/c++/16.2.0/bits/erase_if.h:
 
@@ -1503,6 +1503,12 @@ CMakeFiles/phantom.dir/src/mainwindow.cpp.o:
 
 /run/host/usr/include/qt6/QtCore/qbytearrayalgorithms.h:
 
+/run/host/usr/include/qt6/QtCore/qbytearraylist.h:
+
+/usr/include/c++/16.2.0/new:
+
+/run/host/usr/include/qt6/QtGui/qguiapplication_platform.h:
+
 /run/host/usr/include/qt6/QtCore/qobject_impl.h:
 
 /run/host/usr/include/qt6/QtCore/qglobalstatic.h:
@@ -1517,7 +1523,17 @@ CMakeFiles/phantom.dir/src/mainwindow.cpp.o:
 
 /run/host/usr/include/bits/types/struct_itimerspec.h:
 
-/run/host/usr/include/qt6/QtCore/QSettings:
+/run/host/usr/include/bits/stdlib-bsearch.h:
+
+/run/host/usr/include/qt6/QtCore/qlatin1stringview.h:
+
+/run/host/usr/include/bits/types/FILE.h:
+
+/run/host/usr/include/qt6/QtCore/qpair.h:
+
+/run/host/usr/include/bits/stdint-least.h:
+
+/run/host/usr/include/bits/types/error_t.h:
 
 /run/host/usr/include/qt6/QtCore/qtresource.h:
 
@@ -1551,10 +1567,6 @@ CMakeFiles/phantom.dir/src/mainwindow.cpp.o:
 
 /usr/include/c++/16.2.0/tr1/poly_laguerre.tcc:
 
-/run/host/usr/include/bits/timex.h:
-
-/usr/include/c++/16.2.0/tr1/poly_hermite.tcc:
-
 /run/host/usr/include/qt6/QtCore/qcontainertools_impl.h:
 
 /run/host/usr/include/qt6/QtGui/qaction.h:
@@ -1579,10 +1591,6 @@ CMakeFiles/phantom.dir/src/mainwindow.cpp.o:
 
 /run/host/usr/include/qt6/QtCore/q20utility.h:
 
-/run/host/usr/include/qt6/QtCore/qlatin1stringview.h:
-
-/run/host/usr/include/bits/types/FILE.h:
-
 /run/host/usr/include/asm/errno.h:
 
 /usr/include/c++/16.2.0/bits/stl_bvector.h:
@@ -1601,8 +1609,6 @@ CMakeFiles/phantom.dir/src/mainwindow.cpp.o:
 
 /run/host/usr/include/qt6/QtCore/qfunctionpointer.h:
 
-/run/host/usr/include/bits/types/clock_t.h:
-
 /run/host/usr/include/bits/posix1_lim.h:
 
 /run/host/usr/include/asm/posix_types_64.h:
@@ -1611,15 +1617,11 @@ CMakeFiles/phantom.dir/src/mainwindow.cpp.o:
 
 /run/host/usr/include/bits/types/sigset_t.h:
 
-/run/host/usr/include/qt6/QtCore/qobject.h:
+/run/host/usr/include/bits/types/clock_t.h:
 
-/run/host/usr/include/bits/timesize.h:
+/run/host/usr/include/qt6/QtCore/qarraydataops.h:
 
-/run/host/usr/include/bits/endian.h:
-
-/run/host/usr/include/qt6/QtCore/QProcess:
-
-/run/host/usr/include/qt6/QtCore/qassert.h:
+/run/host/usr/include/asm/posix_types.h:
 
 /run/host/usr/include/qt6/QtCore/qtimer.h:
 
@@ -1648,6 +1650,12 @@ CMakeFiles/phantom.dir/src/mainwindow.cpp.o:
 /run/host/usr/include/qt6/QtGui/qpalette.h:
 
 /run/host/usr/include/qt6/QtGui/qwindowdefs.h:
+
+/run/host/usr/include/qt6/QtCore/QProcess:
+
+/run/host/usr/include/qt6/QtCore/qassert.h:
+
+/run/host/usr/include/bits/endian.h:
 
 /run/host/usr/include/asm-generic/posix_types.h:
 
@@ -1697,6 +1705,14 @@ phantom_autogen/mocs_compilation.cpp:
 
 /usr/include/c++/16.2.0/cmath:
 
+/run/host/usr/include/qt6/QtCore/qobject.h:
+
+/run/host/usr/include/bits/timesize.h:
+
+/run/host/usr/include/bits/timex.h:
+
+/usr/include/c++/16.2.0/tr1/poly_hermite.tcc:
+
 /run/host/usr/include/qt6/QtGui/qrgb.h:
 
 /usr/include/c++/16.2.0/stdexcept:
@@ -1736,10 +1752,6 @@ phantom_autogen/mocs_compilation.cpp:
 /run/host/usr/include/qt6/QtWidgets/QStyleOptionGraphicsItem:
 
 /run/host/usr/include/bits/types/cookie_io_functions_t.h:
-
-/run/host/usr/include/bits/types/error_t.h:
-
-/run/host/usr/include/bits/stdint-least.h:
 
 /run/host/usr/include/ctype.h:
 
@@ -1833,16 +1845,6 @@ phantom_autogen/mocs_compilation.cpp:
 
 /usr/include/c++/16.2.0/utility:
 
-/run/host/usr/include/qt6/QtCore/qbytearraylist.h:
-
-/usr/include/c++/16.2.0/new:
-
-/run/host/usr/include/asm/posix_types.h:
-
-/run/host/usr/include/qt6/QtCore/qarraydataops.h:
-
-/run/host/usr/include/qt6/QtGui/qguiapplication_platform.h:
-
 /run/host/usr/include/bits/stdint-intn.h:
 
 /run/host/usr/include/asm-generic/bitsperlong.h:
@@ -1871,7 +1873,9 @@ phantom_autogen/mocs_compilation.cpp:
 
 /usr/include/c++/16.2.0/bits/utility.h:
 
-/run/host/usr/include/qt6/QtCore/qpair.h:
+/run/host/usr/include/qt6/QtGui/qcolor.h:
+
+/run/host/usr/include/qt6/QtGui/qcursor.h:
 
 /run/host/usr/include/qt6/QtGui/qfont.h:
 
@@ -2248,8 +2252,6 @@ CMakeFiles/phantom.dir/phantom_autogen/mocs_compilation.cpp.o:
 /usr/include/c++/16.2.0/list:
 
 /usr/include/c++/16.2.0/numeric:
-
-/run/host/usr/include/qt6/QtCore/qsettings.h:
 
 /usr/include/c++/16.2.0/pstl/glue_algorithm_defs.h:
 

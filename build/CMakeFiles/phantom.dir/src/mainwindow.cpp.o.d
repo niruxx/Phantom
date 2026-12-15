@@ -428,6 +428,7 @@ CMakeFiles/phantom.dir/src/mainwindow.cpp.o: \
  /run/host/usr/include/qt6/QtGui/qcursor.h \
  /run/host/usr/include/qt6/QtGui/qbitmap.h \
  /run/host/usr/include/qt6/QtWidgets/qtabwidget.h \
+ /run/host/usr/include/qt6/QtGui/QKeySequence \
  /run/host/usr/include/qt6/QtCore/QProcess \
  /run/host/usr/include/qt6/QtCore/qprocess.h \
  /run/host/usr/include/qt6/QtCore/qiodevice.h \
@@ -465,6 +466,26 @@ CMakeFiles/phantom.dir/src/mainwindow.cpp.o: \
  /run/host/usr/include/qt6/QtWidgets/QCheckBox \
  /run/host/usr/include/qt6/QtWidgets/qcheckbox.h \
  /run/host/usr/include/qt6/QtWidgets/qabstractbutton.h \
+ /run/host/usr/include/qt6/QtCore/QCoreApplication \
+ /run/host/usr/include/qt6/QtWidgets/QDialog \
+ /run/host/usr/include/qt6/QtWidgets/qdialog.h \
+ /run/host/usr/include/qt6/QtWidgets/QDialogButtonBox \
+ /run/host/usr/include/qt6/QtWidgets/qdialogbuttonbox.h \
+ /run/host/usr/include/qt6/QtDBus/QDBusAbstractAdaptor \
+ /run/host/usr/include/qt6/QtDBus/qdbusabstractadaptor.h \
+ /run/host/usr/include/qt6/QtDBus/qtdbusglobal.h \
+ /run/host/usr/include/qt6/QtDBus/qtdbusexports.h \
+ /run/host/usr/include/qt6/QtDBus/QDBusConnection \
+ /run/host/usr/include/qt6/QtDBus/qdbusconnection.h \
+ /run/host/usr/include/qt6/QtDBus/QDBusMessage \
+ /run/host/usr/include/qt6/QtDBus/qdbusmessage.h \
+ /run/host/usr/include/qt6/QtDBus/qdbuserror.h \
+ /run/host/usr/include/qt6/QtDBus/QDBusReply \
+ /run/host/usr/include/qt6/QtDBus/qdbusreply.h \
+ /run/host/usr/include/qt6/QtDBus/qdbusextratypes.h \
+ /run/host/usr/include/qt6/QtDBus/qdbuspendingreply.h \
+ /run/host/usr/include/qt6/QtDBus/qdbusargument.h \
+ /run/host/usr/include/qt6/QtDBus/qdbuspendingcall.h \
  /run/host/usr/include/qt6/QtGui/QFontMetrics \
  /run/host/usr/include/qt6/QtWidgets/QFormLayout \
  /run/host/usr/include/qt6/QtWidgets/qformlayout.h \
@@ -510,6 +531,8 @@ CMakeFiles/phantom.dir/src/mainwindow.cpp.o: \
  /run/host/usr/include/qt6/QtWidgets/qlineedit.h \
  /run/host/usr/include/qt6/QtGui/qtextcursor.h \
  /run/host/usr/include/qt6/QtGui/qtextformat.h \
+ /run/host/usr/include/qt6/QtWidgets/QKeySequenceEdit \
+ /run/host/usr/include/qt6/QtWidgets/qkeysequenceedit.h \
  /run/host/usr/include/qt6/QtWidgets/QListWidget \
  /run/host/usr/include/qt6/QtWidgets/qlistwidget.h \
  /run/host/usr/include/qt6/QtWidgets/qlistview.h \
@@ -517,15 +540,21 @@ CMakeFiles/phantom.dir/src/mainwindow.cpp.o: \
  /run/host/usr/include/qt6/QtCore/qitemselectionmodel.h \
  /run/host/usr/include/qt6/QtWidgets/QMessageBox \
  /run/host/usr/include/qt6/QtWidgets/qmessagebox.h \
- /run/host/usr/include/qt6/QtWidgets/qdialog.h \
- /run/host/usr/include/qt6/QtWidgets/qdialogbuttonbox.h \
  /run/host/usr/include/qt6/QtWidgets/QPushButton \
  /run/host/usr/include/qt6/QtWidgets/qpushbutton.h \
  /run/host/usr/include/qt6/QtGui/QPainter \
  /run/host/usr/include/qt6/QtWidgets/QStyle \
  /run/host/usr/include/qt6/QtWidgets/QStyleOptionGraphicsItem \
  /run/host/usr/include/qt6/QtCore/QRegularExpression \
+ /run/host/usr/include/qt6/QtGui/QSessionManager \
+ /run/host/usr/include/qt6/QtGui/qsessionmanager.h \
+ /run/host/usr/include/qt6/QtCore/QSettings \
+ /run/host/usr/include/qt6/QtCore/qsettings.h \
  /run/host/usr/include/qt6/QtCore/QStandardPaths \
  /run/host/usr/include/qt6/QtCore/qstandardpaths.h \
  /run/host/usr/include/qt6/QtWidgets/QVBoxLayout \
- /run/host/usr/include/qt6/QtWidgets/QWidget
+ /run/host/usr/include/qt6/QtWidgets/QWidget \
+ /home/niruxxdaboi/Documents/GitHub/Phantom/build/phantom_autogen/include/mainwindow.moc \
+ /run/host/usr/include/qt6/QtCore/qtmochelpers.h \
+ /run/host/usr/include/qt6/QtCore/qtmocconstants.h \
+ /run/host/usr/include/qt6/QtCore/q20algorithm.h
