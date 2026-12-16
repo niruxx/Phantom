@@ -449,6 +449,8 @@ CMakeFiles/phantom.dir/src/mainwindow.cpp.o: \
  /run/host/usr/include/qt6/QtGui/qinputmethod.h \
  /run/host/usr/include/qt6/QtCore/qlocale.h \
  /run/host/usr/include/qt6/QtGui/qguiapplication_platform.h \
+ /run/host/usr/include/qt6/QtGui/QClipboard \
+ /run/host/usr/include/qt6/QtGui/qclipboard.h \
  /run/host/usr/include/qt6/QtWidgets/QComboBox \
  /run/host/usr/include/qt6/QtWidgets/qcombobox.h \
  /run/host/usr/include/qt6/QtWidgets/qabstractitemdelegate.h \
@@ -466,7 +468,26 @@ CMakeFiles/phantom.dir/src/mainwindow.cpp.o: \
  /run/host/usr/include/qt6/QtWidgets/QCheckBox \
  /run/host/usr/include/qt6/QtWidgets/qcheckbox.h \
  /run/host/usr/include/qt6/QtWidgets/qabstractbutton.h \
+ /run/host/usr/include/qt6/QtGui/QCloseEvent \
+ /run/host/usr/include/qt6/QtGui/qevent.h \
+ /run/host/usr/include/qt6/QtCore/qurl.h \
+ /run/host/usr/include/qt6/QtGui/qeventpoint.h \
+ /run/host/usr/include/qt6/QtGui/qvector2d.h \
+ /run/host/usr/include/qt6/QtGui/qvectornd.h \
+ /run/host/usr/include/qt6/QtGui/qpointingdevice.h \
+ /run/host/usr/include/qt6/QtGui/qinputdevice.h \
+ /run/host/usr/include/qt6/QtGui/qscreen.h \
+ /run/host/usr/include/qt6/QtCore/QList \
+ /run/host/usr/include/qt6/QtCore/QObject \
+ /run/host/usr/include/qt6/QtCore/QRect \
+ /run/host/usr/include/qt6/QtCore/QSize \
+ /run/host/usr/include/qt6/QtCore/QSizeF \
+ /run/host/usr/include/qt6/QtGui/QTransform \
+ /run/host/usr/include/qt6/QtGui/qscreen_platform.h \
  /run/host/usr/include/qt6/QtCore/QCoreApplication \
+ /run/host/usr/include/qt6/QtCore/QDateTime \
+ /run/host/usr/include/qt6/QtCore/qdatetime.h \
+ /run/host/usr/include/qt6/QtCore/qcalendar.h \
  /run/host/usr/include/qt6/QtWidgets/QDialog \
  /run/host/usr/include/qt6/QtWidgets/qdialog.h \
  /run/host/usr/include/qt6/QtWidgets/QDialogButtonBox \
@@ -477,15 +498,18 @@ CMakeFiles/phantom.dir/src/mainwindow.cpp.o: \
  /run/host/usr/include/qt6/QtDBus/qtdbusexports.h \
  /run/host/usr/include/qt6/QtDBus/QDBusConnection \
  /run/host/usr/include/qt6/QtDBus/qdbusconnection.h \
- /run/host/usr/include/qt6/QtDBus/QDBusMessage \
+ /run/host/usr/include/qt6/QtDBus/QDBusConnectionInterface \
+ /run/host/usr/include/qt6/QtDBus/qdbusconnectioninterface.h \
+ /run/host/usr/include/qt6/QtDBus/qdbusabstractinterface.h \
  /run/host/usr/include/qt6/QtDBus/qdbusmessage.h \
  /run/host/usr/include/qt6/QtDBus/qdbuserror.h \
- /run/host/usr/include/qt6/QtDBus/QDBusReply \
- /run/host/usr/include/qt6/QtDBus/qdbusreply.h \
  /run/host/usr/include/qt6/QtDBus/qdbusextratypes.h \
+ /run/host/usr/include/qt6/QtDBus/qdbuspendingcall.h \
+ /run/host/usr/include/qt6/QtDBus/qdbusreply.h \
  /run/host/usr/include/qt6/QtDBus/qdbuspendingreply.h \
  /run/host/usr/include/qt6/QtDBus/qdbusargument.h \
- /run/host/usr/include/qt6/QtDBus/qdbuspendingcall.h \
+ /run/host/usr/include/qt6/QtDBus/QDBusMessage \
+ /run/host/usr/include/qt6/QtDBus/QDBusReply \
  /run/host/usr/include/qt6/QtGui/QFontMetrics \
  /run/host/usr/include/qt6/QtWidgets/QFormLayout \
  /run/host/usr/include/qt6/QtWidgets/qformlayout.h \
@@ -494,6 +518,7 @@ CMakeFiles/phantom.dir/src/mainwindow.cpp.o: \
  /run/host/usr/include/qt6/QtWidgets/qlayoutitem.h \
  /run/host/usr/include/qt6/QtWidgets/qboxlayout.h \
  /run/host/usr/include/qt6/QtWidgets/qgridlayout.h \
+ /run/host/usr/include/qt6/QtWidgets/QFrame \
  /run/host/usr/include/qt6/QtWidgets/QGraphicsRectItem \
  /run/host/usr/include/qt6/QtWidgets/qgraphicsitem.h \
  /run/host/usr/include/qt6/QtGui/qpainterpath.h \
@@ -506,23 +531,53 @@ CMakeFiles/phantom.dir/src/mainwindow.cpp.o: \
  /run/host/usr/include/qt6/QtGui/qtextoption.h \
  /run/host/usr/include/qt6/QtWidgets/qscrollarea.h \
  /run/host/usr/include/qt6/QtWidgets/qabstractscrollarea.h \
- /run/host/usr/include/qt6/QtWidgets/QGroupBox \
- /run/host/usr/include/qt6/QtWidgets/qgroupbox.h \
  /run/host/usr/include/qt6/QtWidgets/QHBoxLayout \
  /run/host/usr/include/qt6/QtCore/QJsonArray \
  /run/host/usr/include/qt6/QtCore/qjsonarray.h \
  /run/host/usr/include/qt6/QtCore/qjsonvalue.h \
  /run/host/usr/include/qt6/QtCore/qcborvalue.h \
  /run/host/usr/include/qt6/QtCore/qcborcommon.h \
- /run/host/usr/include/qt6/QtCore/qdatetime.h \
- /run/host/usr/include/qt6/QtCore/qcalendar.h \
- /run/host/usr/include/qt6/QtCore/qurl.h \
  /run/host/usr/include/qt6/QtCore/quuid.h \
  /run/host/usr/include/qt6/QtCore/qjsondocument.h \
  /run/host/usr/include/qt6/QtCore/qjsonparseerror.h \
  /run/host/usr/include/qt6/QtCore/QJsonDocument \
  /run/host/usr/include/qt6/QtCore/QJsonObject \
  /run/host/usr/include/qt6/QtCore/qjsonobject.h \
+ /run/host/usr/include/qt6/QtCore/QDir \
+ /run/host/usr/include/qt6/QtCore/qdir.h \
+ /run/host/usr/include/qt6/QtCore/qdirlisting.h \
+ /run/host/usr/include/qt6/QtCore/qfiledevice.h \
+ /usr/include/c++/16.2.0/filesystem /usr/include/c++/16.2.0/bits/fs_fwd.h \
+ /usr/include/c++/16.2.0/bits/fs_path.h /usr/include/c++/16.2.0/locale \
+ /usr/include/c++/16.2.0/bits/locale_facets.h \
+ /usr/include/c++/16.2.0/cwctype /run/host/usr/include/wctype.h \
+ /run/host/usr/include/bits/wctype-wchar.h \
+ /usr/include/c++/16.2.0/x86_64-unknown-linux-gnu/bits/ctype_base.h \
+ /usr/include/c++/16.2.0/x86_64-unknown-linux-gnu/bits/ctype_inline.h \
+ /usr/include/c++/16.2.0/bits/locale_facets.tcc \
+ /usr/include/c++/16.2.0/bits/locale_facets_nonio.h \
+ /usr/include/c++/16.2.0/x86_64-unknown-linux-gnu/bits/time_members.h \
+ /usr/include/c++/16.2.0/x86_64-unknown-linux-gnu/bits/messages_members.h \
+ /run/host/usr/include/libintl.h /usr/include/c++/16.2.0/bits/codecvt.h \
+ /usr/include/c++/16.2.0/bits/locale_facets_nonio.tcc \
+ /usr/include/c++/16.2.0/bits/locale_conv.h \
+ /usr/include/c++/16.2.0/iomanip \
+ /usr/include/c++/16.2.0/bits/quoted_string.h \
+ /usr/include/c++/16.2.0/sstream /usr/include/c++/16.2.0/istream \
+ /usr/include/c++/16.2.0/ios /usr/include/c++/16.2.0/bits/basic_ios.h \
+ /usr/include/c++/16.2.0/bits/basic_ios.tcc \
+ /usr/include/c++/16.2.0/ostream /usr/include/c++/16.2.0/bits/ostream.h \
+ /usr/include/c++/16.2.0/bits/ostream_print.h \
+ /usr/include/c++/16.2.0/bits/ostream.tcc \
+ /usr/include/c++/16.2.0/bits/istream.tcc \
+ /usr/include/c++/16.2.0/bits/sstream.tcc /usr/include/c++/16.2.0/codecvt \
+ /usr/include/c++/16.2.0/bits/fs_dir.h \
+ /usr/include/c++/16.2.0/bits/fs_ops.h \
+ /run/host/usr/include/qt6/QtCore/qfile.h \
+ /run/host/usr/include/qt6/QtCore/qfileinfo.h \
+ /run/host/usr/include/qt6/QtCore/qtimezone.h \
+ /run/host/usr/include/qt6/QtCore/QFile \
+ /run/host/usr/include/qt6/QtCore/QFileInfo \
  /run/host/usr/include/qt6/QtWidgets/QLabel \
  /run/host/usr/include/qt6/QtWidgets/qlabel.h \
  /run/host/usr/include/qt6/QtGui/qpicture.h \
@@ -538,11 +593,21 @@ CMakeFiles/phantom.dir/src/mainwindow.cpp.o: \
  /run/host/usr/include/qt6/QtWidgets/qlistview.h \
  /run/host/usr/include/qt6/QtWidgets/qabstractitemview.h \
  /run/host/usr/include/qt6/QtCore/qitemselectionmodel.h \
+ /run/host/usr/include/qt6/QtWidgets/QMenu \
+ /run/host/usr/include/qt6/QtWidgets/qmenu.h \
  /run/host/usr/include/qt6/QtWidgets/QMessageBox \
  /run/host/usr/include/qt6/QtWidgets/qmessagebox.h \
  /run/host/usr/include/qt6/QtWidgets/QPushButton \
  /run/host/usr/include/qt6/QtWidgets/qpushbutton.h \
  /run/host/usr/include/qt6/QtGui/QPainter \
+ /run/host/usr/include/qt6/QtWidgets/QPlainTextEdit \
+ /run/host/usr/include/qt6/QtWidgets/qplaintextedit.h \
+ /run/host/usr/include/qt6/QtWidgets/qtextedit.h \
+ /run/host/usr/include/qt6/QtGui/qabstracttextdocumentlayout.h \
+ /run/host/usr/include/qt6/QtGui/qtextlayout.h \
+ /run/host/usr/include/qt6/QtGui/qglyphrun.h \
+ /run/host/usr/include/qt6/QtGui/qrawfont.h \
+ /run/host/usr/include/qt6/QtGui/qfontdatabase.h \
  /run/host/usr/include/qt6/QtWidgets/QStyle \
  /run/host/usr/include/qt6/QtWidgets/QStyleOptionGraphicsItem \
  /run/host/usr/include/qt6/QtCore/QRegularExpression \
@@ -550,8 +615,13 @@ CMakeFiles/phantom.dir/src/mainwindow.cpp.o: \
  /run/host/usr/include/qt6/QtGui/qsessionmanager.h \
  /run/host/usr/include/qt6/QtCore/QSettings \
  /run/host/usr/include/qt6/QtCore/qsettings.h \
+ /run/host/usr/include/qt6/QtWidgets/QSpinBox \
+ /run/host/usr/include/qt6/QtWidgets/qspinbox.h \
  /run/host/usr/include/qt6/QtCore/QStandardPaths \
  /run/host/usr/include/qt6/QtCore/qstandardpaths.h \
+ /run/host/usr/include/qt6/QtWidgets/QSystemTrayIcon \
+ /run/host/usr/include/qt6/QtWidgets/qsystemtrayicon.h \
+ /run/host/usr/include/qt6/QtCore/QTextStream \
  /run/host/usr/include/qt6/QtWidgets/QVBoxLayout \
  /run/host/usr/include/qt6/QtWidgets/QWidget \
  /home/niruxxdaboi/Documents/GitHub/Phantom/build/phantom_autogen/include/mainwindow.moc \

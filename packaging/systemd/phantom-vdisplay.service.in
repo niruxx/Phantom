@@ -1,0 +1,13 @@
+[Unit]
+Description=Phantom virtual display @DISPLAY_NAME@
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=@EXECUTABLE@ --name @DISPLAY_NAME@ --resolution @RESOLUTION@@PASSWORD_ARGS@
+ExecStartPost=@MODE_HELPER@ @OUTPUT@ @WIDTH@ @HEIGHT@ @REFRESH@
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

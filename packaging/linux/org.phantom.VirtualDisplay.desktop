@@ -1,10 +1,13 @@
 [Desktop Entry]
 Type=Application
 Name=Phantom
-Comment=Create and manage virtual displays
+GenericName=Virtual Display Manager
+Comment=Create and manage virtual displays on KDE Plasma
 Exec=phantom
+TryExec=phantom
 Icon=org.phantom.VirtualDisplay
 Terminal=false
-Categories=Utility;System;
+DBusActivatable=false
+Categories=Utility;
 Keywords=virtual;display;monitor;sunshine;streaming;
 StartupNotify=true

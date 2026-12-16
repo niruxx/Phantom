@@ -517,7 +517,8 @@
 		"/run/host/usr/lib64/cmake/Qt6Widgets/Qt6WidgetsAdditionalTargetInfo.cmake",
 		"/run/host/usr/lib64/cmake/Qt6Widgets/Qt6WidgetsMacros.cmake",
 		"/run/host/usr/lib64/cmake/Qt6Widgets/Qt6WidgetsPlugins.cmake",
-		"/run/host/usr/lib64/cmake/Qt6Widgets/Qt6WidgetsVersionlessAliasTargets.cmake"
+		"/run/host/usr/lib64/cmake/Qt6Widgets/Qt6WidgetsVersionlessAliasTargets.cmake",
+		"/run/host/usr/lib64/cmake/Qt6Core/Qt6CoreConfigureFileTemplate.in"
 	],
 	"CMAKE_SOURCE_DIR" : "/home/niruxxdaboi/Documents/GitHub/Phantom",
 	"CROSS_CONFIG" : false,
@@ -525,6 +526,12 @@
 	"DEP_FILE_RULE_NAME" : "phantom_autogen/timestamp",
 	"HEADERS" : 
 	[
+		[
+			"/home/niruxxdaboi/Documents/GitHub/Phantom/packaging/systemd/phantom-vdisplay.service.in",
+			"Mu",
+			"7TRH5RIV4Y/moc_phantom-vdisplay.service.cpp",
+			null
+		],
 		[
 			"/home/niruxxdaboi/Documents/GitHub/Phantom/src/mainwindow.h",
 			"Mu",
@@ -589,7 +596,10 @@
 	],
 	"MOC_PREDEFS_FILE" : "/home/niruxxdaboi/Documents/GitHub/Phantom/build/phantom_autogen/moc_predefs.h",
 	"MOC_RELAXED_MODE" : false,
-	"MOC_SKIP" : [],
+	"MOC_SKIP" : 
+	[
+		"/home/niruxxdaboi/Documents/GitHub/Phantom/build/.qt/rcc/qrc_phantom_systemd_template.cpp"
+	],
 	"MULTI_CONFIG" : false,
 	"PARALLEL" : 16,
 	"PARSE_CACHE_FILE" : "/home/niruxxdaboi/Documents/GitHub/Phantom/build/CMakeFiles/phantom_autogen.dir/ParseCache.txt",

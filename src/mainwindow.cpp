@@ -1,14 +1,17 @@
 #include "mainwindow.h"
 
 #include <QApplication>
+#include <QClipboard>
 #include <QComboBox>
 #include <QCheckBox>
 #include <QCloseEvent>
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QDBusAbstractAdaptor>
 #include <QDBusConnection>
+#include <QDBusConnectionInterface>
 #include <QDBusMessage>
 #include <QDBusReply>
 #include <QFontMetrics>
@@ -32,11 +35,13 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QPainter>
+#include <QPlainTextEdit>
 #include <QStyle>
 #include <QStyleOptionGraphicsItem>
 #include <QRegularExpression>
 #include <QSessionManager>
 #include <QSettings>
+#include <QSpinBox>
 #include <QStandardPaths>
 #include <QSystemTrayIcon>
 #include <QTextStream>
@@ -298,6 +303,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     header->addStretch();
     auto *settingsButton = new QPushButton("Settings", central);
     settingsButton->setObjectName("secondaryButton");
+    auto *diagnosticsButton = new QPushButton("Diagnostics", central);
+    diagnosticsButton->setObjectName("secondaryButton");
+    header->addWidget(diagnosticsButton);
     header->addWidget(settingsButton);
     root->addLayout(header);
 
@@ -424,7 +432,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     safetyLayout->setSpacing(12);
     safetyLayout->addWidget(sectionTitle("Display safety", safetyCard));
     disableOtherDisplays_ = new QCheckBox("Disable other displays", safetyCard);
-    disableOtherDisplays_->setToolTip("Keep the selected output enabled and disable the other enabled outputs. If a physical display is disabled, confirm within 30 seconds or the previous display setup is restored.");
+    disableOtherDisplays_->setToolTip("Keep the selected output enabled and disable the other enabled outputs. Confirm within the configured timeout or the previous display setup is restored.");
     safetyLayout->addWidget(disableOtherDisplays_);
     startOnLogin_ = new QCheckBox("Start selected display at boot", safetyCard);
     startOnLogin_->setToolTip("Create an enabled user-systemd service so this Phantom virtual display starts automatically at boot.");
@@ -481,6 +489,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     modeTimer_->setInterval(750);
     streamingTimer_ = new QTimer(this);
     streamingTimer_->setInterval(2000);
+    safetyTimer_ = new QTimer(this);
+    safetyTimer_->setInterval(5000);
+    connect(safetyTimer_, &QTimer::timeout, this, &MainWindow::checkOutputSafety);
     connect(startButton_, &QPushButton::clicked, this, [this] {
         pendingDisableOtherDisplays_ = false;
         startDisplay();
@@ -488,6 +499,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     connect(stopButton_, &QPushButton::clicked, this, &MainWindow::stopDisplay);
     connect(refreshButton, &QPushButton::clicked, this, &MainWindow::refreshOutputs);
     connect(settingsButton, &QPushButton::clicked, this, &MainWindow::showSettings);
+    connect(diagnosticsButton, &QPushButton::clicked, this, &MainWindow::showDiagnostics);
 
     trayMenu_ = new QMenu(this);
     auto *showAction = trayMenu_->addAction("Show Phantom");
@@ -496,6 +508,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     auto *resetAction = trayMenu_->addAction("Restore physical displays");
     trayMenu_->addSeparator();
     profileMenu_ = trayMenu_->addMenu("Profiles");
+    trayMenu_->addSeparator();
+    auto *diagnosticsAction = trayMenu_->addAction("Diagnostics");
     auto *settingsAction = trayMenu_->addAction("Settings");
     auto *quitAction = trayMenu_->addAction("Quit");
     connect(showAction, &QAction::triggered, this, &MainWindow::showWindow);
@@ -505,6 +519,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     });
     connect(stopAction, &QAction::triggered, this, &MainWindow::stopDisplay);
     connect(resetAction, &QAction::triggered, this, &MainWindow::resetDisplays);
+    connect(diagnosticsAction, &QAction::triggered, this, &MainWindow::showDiagnostics);
     connect(settingsAction, &QAction::triggered, this, &MainWindow::showSettings);
     connect(quitAction, &QAction::triggered, qApp, &QCoreApplication::quit);
     connect(saveProfileButton, &QPushButton::clicked, this, &MainWindow::saveProfile);
@@ -534,6 +549,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
         });
     } else {
         qWarning("Could not register the Phantom DBus service: %s", qPrintable(bus.lastError().message()));
+        notifyUser("Phantom shortcut unavailable",
+                   "The reset shortcut service could not be registered: " + bus.lastError().message(), true);
     }
 
     QSettings settings;
@@ -541,6 +558,19 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     QString shortcutError;
     if (!resetShortcut_.isEmpty() && !registerGlobalShortcut(resetShortcut_, &shortcutError)) {
         qWarning("Could not register the display reset shortcut: %s", qPrintable(shortcutError));
+        notifyUser("Phantom shortcut unavailable", shortcutError, true);
+    }
+    if (settings.value("safety/recoveryPending", false).toBool()) {
+        previouslyEnabledOutputs_ = settings.value("safety/previousEnabledOutputs").toStringList();
+        safetyTargetOutput_ = settings.value("safety/targetOutput").toString();
+        if (!previouslyEnabledOutputs_.isEmpty() && !safetyTargetOutput_.isEmpty()) {
+            disabledPhysicalOutput_ = true;
+            const int timeout = qBound(10, settings.value("safety/recoveryTimeoutSeconds", 30).toInt(), 120);
+            safetyRecoveryGraceUntilMs_ = QDateTime::currentMSecsSinceEpoch() + timeout * 1000LL;
+            safetyTimer_->start();
+        } else {
+            clearSafetyRecoveryState();
+        }
     }
 
     connect(qApp, &QCoreApplication::aboutToQuit, this, [this] {
@@ -572,6 +602,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
             disableOtherDisplays_->setChecked(!enabled);
             disableOtherDisplays_->blockSignals(false);
             setStatus("Could not change the display configuration: " + error, true);
+            notifyUser("Display change failed", error, true);
             return;
         }
         if (enabled && disabledPhysicalOutput_) {
@@ -587,7 +618,12 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
                 confirmation.setText(QString("Can you still see %1? Confirm within %2 seconds to keep this display setup. Otherwise, the previous displays will be restored.")
                                          .arg(selected).arg(secondsRemaining));
             };
+            QSettings settings;
+            secondsRemaining = qBound(10, settings.value("safety/recoveryTimeoutSeconds", 30).toInt(), 120);
             updateConfirmationText();
+            notifyUser("Confirm display change",
+                       QString("Confirm within %1 seconds or the previous displays will be restored.")
+                           .arg(secondsRemaining));
             QTimer confirmationTimer;
             confirmationTimer.setInterval(1000);
             connect(&confirmationTimer, &QTimer::timeout, &confirmation, [&] {
@@ -596,6 +632,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
                     return;
                 }
                 updateConfirmationText();
+                if (secondsRemaining == 10) {
+                    notifyUser("Display change confirmation",
+                               "10 seconds remain to keep the new display setup.", true);
+                }
             });
             confirmationTimer.start();
             confirmation.exec();
@@ -609,11 +649,22 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
                 setStatus(restored ? "No confirmation received. Previously enabled displays were restored."
                                    : "Could not restore the previous display setup: " + restoreError,
                           !restored);
+                if (restored) {
+                    notifyUser("Physical displays restored",
+                               "The display change was not confirmed; previous outputs are active again.");
+                } else {
+                    notifyUser("Display recovery failed", restoreError, true);
+                }
                 refreshOutputs();
                 return;
             }
         }
         setStatus(enabled ? "Showing only " + selected + "." : "Restored previously enabled displays.");
+        if (enabled) {
+            notifyUser("Display setup changed", "Showing only " + selected + ".");
+        } else {
+            notifyUser("Displays restored", "Previously enabled displays are active again.");
+        }
         refreshOutputs();
     });
     connect(startOnLogin_, &QCheckBox::toggled, this, [this](bool enabled) {
@@ -660,11 +711,14 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
             if (!runKScreenDoctor({mode}, &error)) {
                 modeTimer_->stop();
                 setStatus("Display created, but the requested mode could not be selected: " + error, true);
+                notifyUser("Virtual display setup failed", error, true);
                 refreshOutputs();
                 return;
             }
             modeTimer_->stop();
             setStatus(QString("Created %1 at %2 @ %3 Hz.").arg(pendingOutput_, pendingMode_).arg(pendingRefresh_));
+            notifyUser("Virtual display created",
+                       QString("%1 is ready at %2 @ %3 Hz.").arg(pendingOutput_, pendingMode_).arg(pendingRefresh_));
             refreshOutputs();
             if (streamingStopRequested_) {
                 stopStreamingDisplay();
@@ -676,6 +730,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
         if (++modeAttempts_ >= 12) {
             modeTimer_->stop();
             setStatus("Display started, but KWin did not expose it in time. Refresh the list and retry the mode if needed. " + error, true);
+            notifyUser("Virtual display setup failed",
+                       "KWin did not expose the new display in time. " + error, true);
             refreshOutputs();
             refreshProfiles();
             if (streamingStopRequested_) stopStreamingDisplay();
@@ -685,6 +741,14 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     connect(streamingTimer_, &QTimer::timeout, this, &MainWindow::updateStreamingIntegration);
     refreshOutputs();
     updateStreamingIntegration();
+    QTimer::singleShot(0, this, [this] {
+        QStringList issues;
+        diagnosticsReport(&issues, false);
+        if (!issues.isEmpty()) {
+            setStatus(QString("Startup checks found %1 issue(s). Open Diagnostics for details.")
+                          .arg(issues.size()), true);
+        }
+    });
 }
 
 bool MainWindow::startsMinimized() const
@@ -922,6 +986,8 @@ void MainWindow::startDisplay()
     virtualMonitor_->setArguments(arguments);
     connect(virtualMonitor_, &QProcess::errorOccurred, this, [this](QProcess::ProcessError) {
         setStatus("Could not start a user service. Install systemd and the display backend required by this desktop.", true);
+        notifyUser("Virtual display service failed",
+                   "Could not start the user service. Check systemd and the display backend.", true);
     });
     connect(virtualMonitor_, &QProcess::started, this, [this] {
         setStatus("Display service started; waiting for KWin to register the output…");
@@ -935,6 +1001,7 @@ void MainWindow::startDisplay()
                 ? "systemd-run could not start the virtual display service. Check the user journal for details."
                 : "systemd-run could not start the virtual display service: " + details;
             setStatus(message, true);
+            notifyUser("Virtual display service failed", message, true);
         }
         refreshOutputs();
         virtualMonitor_->deleteLater();
@@ -955,15 +1022,18 @@ void MainWindow::stopDisplay()
     const bool persistent = displaySettings.value(persistentSettingsPrefix(output) + "persistent", false).toBool();
     if (persistent && !removePersistentOutput(output, &error)) {
         setStatus(error, true);
+        notifyUser("Virtual display could not be stopped", error, true);
         return;
     }
     if (!stopDisplayUnit(output, &error)) {
         setStatus(error, true);
+        notifyUser("Virtual display could not be stopped", error, true);
         return;
     }
     displaySettings.remove(persistentSettingsPrefix(output));
     displaySettings.sync();
     setStatus("Disabled " + output + ".");
+    notifyUser("Virtual display deleted", output + " has been stopped.");
     refreshOutputs();
 }
 
@@ -1007,6 +1077,12 @@ bool MainWindow::setOnlySelectedOutput(const QString &selectedOutput, bool enabl
         if (!arguments.isEmpty() && !runKScreenDoctor(arguments, error)) return false;
         previouslyEnabledOutputs_.clear();
         disabledPhysicalOutput_ = false;
+        safetyTargetOutput_.clear();
+        safetyRecoveryGraceUntilMs_ = 0;
+        safetyTimer_->stop();
+        safetyRecoveryFailures_ = 0;
+        safetyRecoveryAlerted_ = false;
+        clearSafetyRecoveryState();
         return true;
     }
 
@@ -1045,9 +1121,34 @@ bool MainWindow::setOnlySelectedOutput(const QString &selectedOutput, bool enabl
         if (error) *error = "The selected output was not found or is already disabled.";
         return false;
     }
-    if (!arguments.isEmpty() && !runKScreenDoctor(arguments, error)) return false;
+    if (physicalOutputWillBeDisabled) {
+        QSettings settings;
+        settings.setValue("safety/recoveryPending", true);
+        settings.setValue("safety/previousEnabledOutputs", toRestore);
+        settings.setValue("safety/targetOutput", selectedOutput);
+        settings.sync();
+        if (settings.status() != QSettings::NoError) {
+            clearSafetyRecoveryState();
+            if (error) *error = "Could not save the display recovery state.";
+            return false;
+        }
+    }
+    if (!arguments.isEmpty() && !runKScreenDoctor(arguments, error)) {
+        if (physicalOutputWillBeDisabled) {
+            previouslyEnabledOutputs_ = toRestore;
+            disabledPhysicalOutput_ = true;
+            safetyTargetOutput_ = selectedOutput;
+            safetyTimer_->start();
+        }
+        return false;
+    }
     previouslyEnabledOutputs_ = toRestore;
     disabledPhysicalOutput_ = physicalOutputWillBeDisabled;
+    safetyTargetOutput_ = physicalOutputWillBeDisabled ? selectedOutput : QString();
+    safetyRecoveryGraceUntilMs_ = 0;
+    safetyRecoveryFailures_ = 0;
+    safetyRecoveryAlerted_ = false;
+    if (physicalOutputWillBeDisabled) safetyTimer_->start();
     return true;
 }
 
@@ -1056,10 +1157,88 @@ bool MainWindow::restorePhysicalDisplays(QString *error)
     if (!disabledPhysicalOutput_) return true;
 
     if (!setOnlySelectedOutput({}, false, error)) return false;
+    notifyUser("Physical displays restored", "Previously enabled physical displays are active again.");
     disableOtherDisplays_->blockSignals(true);
     disableOtherDisplays_->setChecked(false);
     disableOtherDisplays_->blockSignals(false);
     return true;
+}
+
+void MainWindow::clearSafetyRecoveryState()
+{
+    QSettings settings;
+    settings.remove("safety/recoveryPending");
+    settings.remove("safety/previousEnabledOutputs");
+    settings.remove("safety/targetOutput");
+    settings.sync();
+    if (settings.status() != QSettings::NoError) {
+        qWarning("Could not clear the saved display recovery state.");
+    }
+}
+
+void MainWindow::checkOutputSafety()
+{
+    if (!disabledPhysicalOutput_ || safetyTargetOutput_.isEmpty()) {
+        safetyTimer_->stop();
+        return;
+    }
+
+    QProcess process;
+    process.start("kscreen-doctor", {"-j"});
+    if (!process.waitForStarted(1000) || !process.waitForFinished(2000) || process.exitCode() != 0) {
+        process.kill();
+        ++safetyRecoveryFailures_;
+    } else {
+        const QJsonDocument document = QJsonDocument::fromJson(process.readAllStandardOutput());
+        const QJsonArray outputs = document.isObject()
+            ? document.object().value("outputs").toArray() : QJsonArray();
+        bool targetEnabled = false;
+        bool physicalOutputVisible = false;
+        for (const QJsonValue &value : outputs) {
+            const QJsonObject output = value.toObject();
+            if (!output.value("enabled").toBool()) continue;
+            const QString name = output.value("name").toString();
+            if (name == safetyTargetOutput_) targetEnabled = true;
+            if (!name.startsWith("Virtual-") && !name.startsWith("Meta-")) {
+                physicalOutputVisible = true;
+            }
+        }
+        if (targetEnabled) {
+            safetyRecoveryFailures_ = 0;
+            safetyRecoveryAlerted_ = false;
+            safetyRecoveryGraceUntilMs_ = 0;
+            safetyTimer_->setInterval(physicalOutputVisible ? 5000 : 8000);
+            return;
+        }
+    }
+
+    if (safetyRecoveryGraceUntilMs_ > QDateTime::currentMSecsSinceEpoch()) return;
+
+    const int retryLimit = qBound(1, QSettings().value("safety/recoveryRetries", 3).toInt(), 10);
+    if (safetyRecoveryFailures_ >= retryLimit) {
+        safetyTimer_->setInterval(5000);
+        if (!safetyRecoveryAlerted_) {
+            safetyRecoveryAlerted_ = true;
+            notifyUser("Display recovery delayed",
+                       "Phantom cannot verify or restore the display setup yet. It will keep retrying.",
+                       true);
+        }
+    }
+    QString error;
+    if (!restorePhysicalDisplays(&error)) {
+        ++safetyRecoveryFailures_;
+        if (safetyRecoveryFailures_ >= retryLimit && !safetyRecoveryAlerted_) {
+            safetyRecoveryAlerted_ = true;
+            notifyUser("Display recovery failed",
+                       "Could not restore the previous outputs. Phantom will keep retrying: " + error,
+                       true);
+        }
+        if (safetyRecoveryFailures_ >= retryLimit) safetyTimer_->setInterval(5000);
+        return;
+    }
+    safetyTimer_->stop();
+    setStatus("The virtual output disappeared. Phantom restored the previous display setup.");
+    refreshOutputs();
 }
 
 bool MainWindow::ensureUserLinger(QString *error)
@@ -1158,28 +1337,30 @@ bool MainWindow::setPersistentOutput(const QString &output, bool enabled, QStrin
         return false;
     }
 
+    QFile unitTemplate(":/phantom/phantom-vdisplay.service.in");
+    if (!unitTemplate.open(QIODevice::ReadOnly)) {
+        if (error) *error = "Could not read the packaged Phantom display service template.";
+        return false;
+    }
+    QString unitContents = QString::fromUtf8(unitTemplate.readAll());
+    unitContents.replace("@DISPLAY_NAME@", displayName);
+    unitContents.replace("@EXECUTABLE@", systemdQuote(executable));
+    unitContents.replace("@RESOLUTION@", systemdQuote(mode));
+    unitContents.replace("@PASSWORD_ARGS@",
+                         password.isEmpty() ? QString() : " --password " + systemdQuote(password));
+    unitContents.replace("@MODE_HELPER@", systemdQuote(helperPath));
+    unitContents.replace("@OUTPUT@", systemdQuote(output));
+    unitContents.replace("@WIDTH@", systemdQuote(dimensions.at(0)));
+    unitContents.replace("@HEIGHT@", systemdQuote(dimensions.at(1)));
+    unitContents.replace("@REFRESH@", systemdQuote(QString::number(refresh)));
+
     QFile unitFile(unitPath);
     if (!unitFile.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
         if (error) *error = "Could not create the persistent display service.";
         return false;
     }
     QTextStream unitStream(&unitFile);
-    unitStream << "[Unit]\n"
-               << "Description=Phantom virtual display " << displayName << "\n"
-               << "After=graphical-session.target\n\n"
-               << "[Service]\n"
-               << "Type=simple\n"
-               << "ExecStart=" << systemdQuote(executable) << " --name " << systemdQuote(displayName)
-               << " --resolution " << systemdQuote(mode);
-    if (!password.isEmpty()) unitStream << " --password " << systemdQuote(password);
-    unitStream << "\n"
-               << "ExecStartPost=" << systemdQuote(helperPath) << " " << systemdQuote(output)
-               << " " << systemdQuote(dimensions.at(0)) << " " << systemdQuote(dimensions.at(1))
-               << " " << systemdQuote(QString::number(refresh)) << "\n"
-               << "Restart=on-failure\n"
-               << "RestartSec=5\n\n"
-               << "[Install]\n"
-               << "WantedBy=default.target\n";
+    unitStream << unitContents;
     unitFile.close();
     unitFile.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
 
@@ -1250,6 +1431,7 @@ void MainWindow::resetDisplays()
     QString error;
     if (!restorePhysicalDisplays(&error)) {
         setStatus("Could not restore physical displays: " + error, true);
+        notifyUser("Display recovery failed", error, true);
         return;
     }
 
@@ -1266,9 +1448,11 @@ void MainWindow::resetDisplays()
     if (output.startsWith("Virtual-Phantom-")) {
         if (!stopDisplayUnit(output, &error)) {
             setStatus(error, true);
+            notifyUser("Virtual display could not be stopped", error, true);
             return;
         }
         setStatus("Restored physical displays and disabled " + output + ".");
+        notifyUser("Virtual display deleted", output + " has been stopped.");
     } else {
         setStatus("Restored physical displays.");
     }
@@ -1290,6 +1474,23 @@ void MainWindow::showSettings()
         &dialog));
 
     QSettings startupSettings;
+    auto *notificationsEnabled = new QCheckBox("Show desktop notifications", &dialog);
+    notificationsEnabled->setChecked(startupSettings.value("notifications/enabled", true).toBool());
+    layout->addWidget(notificationsEnabled);
+    layout->addWidget(new QLabel("Display recovery", &dialog));
+    auto *recoveryTimeout = new QSpinBox(&dialog);
+    recoveryTimeout->setRange(10, 120);
+    recoveryTimeout->setSuffix(" seconds");
+    recoveryTimeout->setValue(qBound(10, startupSettings.value("safety/recoveryTimeoutSeconds", 30).toInt(), 120));
+    auto *recoveryRetries = new QSpinBox(&dialog);
+    recoveryRetries->setRange(1, 10);
+    recoveryRetries->setSuffix(" retries");
+    recoveryRetries->setValue(qBound(1, startupSettings.value("safety/recoveryRetries", 3).toInt(), 10));
+    auto *recoveryForm = new QFormLayout;
+    recoveryForm->addRow("Confirmation timeout", recoveryTimeout);
+    recoveryForm->addRow("Recovery retries", recoveryRetries);
+    layout->addLayout(recoveryForm);
+
     startMinimized_ = new QCheckBox("Start minimized in the system tray", &dialog);
     startMinimized_->setChecked(startupSettings.value("startup/minimized", false).toBool());
     layout->addWidget(startMinimized_);
@@ -1324,10 +1525,14 @@ void MainWindow::showSettings()
         QString error;
         if (!registerGlobalShortcut(shortcut, &error)) {
             QMessageBox::warning(&dialog, "Shortcut unavailable", error);
+            notifyUser("Phantom shortcut unavailable", error, true);
             return;
         }
         QSettings settings;
         settings.setValue("shortcuts/resetDisplays", shortcut.toString(QKeySequence::PortableText));
+        settings.setValue("notifications/enabled", notificationsEnabled->isChecked());
+        settings.setValue("safety/recoveryTimeoutSeconds", recoveryTimeout->value());
+        settings.setValue("safety/recoveryRetries", recoveryRetries->value());
         settings.setValue("startup/minimized", startMinimized_->isChecked());
         settings.setValue("streaming/sunshine/enabled", sunshineEnabled_->isChecked());
         settings.setValue("streaming/sunshine/profile", sunshineProfile_->currentText());
@@ -1340,6 +1545,7 @@ void MainWindow::showSettings()
         setAutostartEnabled(autostartEnabled_->isChecked(), &autostartError);
         if (!autostartError.isEmpty()) {
             QMessageBox::warning(&dialog, "Autostart unavailable", autostartError);
+            notifyUser("Phantom startup unavailable", autostartError, true);
             return;
         }
         updateStreamingIntegration();
@@ -1422,12 +1628,16 @@ void MainWindow::stopStreamingDisplay()
     QString error;
     if (!restorePhysicalDisplays(&error)) {
         setStatus("Streaming ended, but physical displays could not be restored: " + error, true);
+        notifyUser("Display recovery failed",
+                   "Streaming ended, but physical displays could not be restored: " + error, true);
     }
     if (!streamingManagedOutput_.isEmpty()) {
         if (!stopDisplayUnit(streamingManagedOutput_, &error)) {
             setStatus("Streaming ended, but the virtual display could not be stopped: " + error, true);
+            notifyUser("Virtual display could not be stopped", error, true);
         } else {
             setStatus("Streaming ended; Phantom restored the previous display setup.");
+            notifyUser("Virtual display deleted", streamingManagedOutput_ + " was stopped after streaming.");
         }
     }
     streamingManagedOutput_.clear();
@@ -1554,12 +1764,16 @@ void MainWindow::confirmCreatedDisplay()
     QAbstractButton *deleteDisplay = confirmation.addButton("Delete display", QMessageBox::RejectRole);
     confirmation.setDefaultButton(qobject_cast<QPushButton *>(keepDisplay));
     confirmation.setEscapeButton(deleteDisplay);
-    int secondsRemaining = 30;
+    QSettings settings;
+    int secondsRemaining = qBound(10, settings.value("safety/recoveryTimeoutSeconds", 30).toInt(), 120);
     auto updateConfirmationText = [&confirmation, &output, &secondsRemaining] {
         confirmation.setText(QString("Keep %1? It will be deleted in %2 seconds unless you confirm.")
                                  .arg(output).arg(secondsRemaining));
     };
     updateConfirmationText();
+    notifyUser("Confirm virtual display",
+               QString("Keep %1 within %2 seconds or it will be deleted.")
+                   .arg(output).arg(secondsRemaining));
     QTimer confirmationTimer;
     confirmationTimer.setInterval(1000);
     connect(&confirmationTimer, &QTimer::timeout, &confirmation, [&] {
@@ -1568,6 +1782,10 @@ void MainWindow::confirmCreatedDisplay()
             return;
         }
         updateConfirmationText();
+        if (secondsRemaining == 10) {
+            notifyUser("Virtual display confirmation",
+                       "10 seconds remain to keep the new display.", true);
+        }
     });
     confirmationTimer.start();
     confirmation.exec();
@@ -1595,6 +1813,7 @@ void MainWindow::confirmCreatedDisplay()
             disableOtherDisplays_->setChecked(true);
         }
         setStatus("Confirmed " + output + ".");
+        notifyUser("Virtual display confirmed", output + " will remain active.");
         return;
     }
 
@@ -1612,7 +1831,10 @@ void MainWindow::confirmCreatedDisplay()
                   ? "The virtual display was not confirmed and was deleted."
                   : "The virtual display was deleted, but physical displays could not be restored: " + restoreError,
               !restored);
-    QSettings settings;
+    notifyUser("Virtual display deleted",
+               restored ? output + " was deleted because it was not confirmed."
+                        : output + " was deleted, but physical display recovery failed: " + restoreError,
+               !restored);
     settings.remove(persistentSettingsPrefix(output));
     settings.sync();
     refreshOutputs();
@@ -1787,6 +2009,191 @@ QString MainWindow::selectedOutputName() const
     return match.hasMatch() ? match.captured(1) : QString();
 }
 
+void MainWindow::showDiagnostics()
+{
+    QDialog dialog(this);
+    dialog.setWindowTitle("Phantom Diagnostics");
+    dialog.resize(780, 620);
+    auto *layout = new QVBoxLayout(&dialog);
+    auto *report = new QPlainTextEdit(&dialog);
+    report->setReadOnly(true);
+    report->setLineWrapMode(QPlainTextEdit::NoWrap);
+    layout->addWidget(report);
+
+    auto *buttons = new QDialogButtonBox(&dialog);
+    auto *refreshButton = buttons->addButton("Refresh report", QDialogButtonBox::ActionRole);
+    auto *copyButton = buttons->addButton("Copy report", QDialogButtonBox::ActionRole);
+    auto *closeButton = buttons->addButton(QDialogButtonBox::Close);
+    layout->addWidget(buttons);
+
+    auto refreshReport = [this, report] {
+        QStringList issues;
+        report->setPlainText(diagnosticsReport(&issues, true));
+    };
+    connect(refreshButton, &QPushButton::clicked, &dialog, refreshReport);
+    connect(copyButton, &QPushButton::clicked, &dialog, [report] {
+        QApplication::clipboard()->setText(report->toPlainText());
+    });
+    connect(closeButton, &QPushButton::clicked, &dialog, &QDialog::accept);
+    refreshReport();
+    dialog.exec();
+}
+
+QString MainWindow::diagnosticsReport(QStringList *issues, bool includeLogs) const
+{
+    if (issues) issues->clear();
+    QStringList checks;
+    auto addCheck = [&checks, issues](const QString &name, bool passed,
+                                      const QString &remediation, bool warning = false) {
+        checks << QString("%1 %2").arg(passed ? "[OK]" : (warning ? "[WARN]" : "[FAIL]"), name);
+        if (!passed) {
+            checks << "    " + remediation;
+            if (issues && !warning) issues->append(name + ": " + remediation);
+        }
+    };
+    auto runCommand = [](const QString &program, const QStringList &arguments,
+                         QString *standardOutput, QString *error) {
+        QProcess process;
+        process.start(program, arguments);
+        if (!process.waitForStarted(1000)) {
+            if (error) *error = process.errorString();
+            return false;
+        }
+        if (!process.waitForFinished(2000)) {
+            process.kill();
+            process.waitForFinished(500);
+            if (error) *error = "Command timed out.";
+            return false;
+        }
+        if (standardOutput) {
+            *standardOutput = QString::fromLocal8Bit(process.readAllStandardOutput()).trimmed();
+        }
+        if (process.exitCode() != 0) {
+            if (error) *error = QString::fromLocal8Bit(process.readAllStandardError()).trimmed();
+            return false;
+        }
+        return true;
+    };
+
+    const bool plasmaWayland = qEnvironmentVariable("XDG_SESSION_TYPE") == "wayland" &&
+                              isPlasmaSession();
+    addCheck("KDE Plasma Wayland session", plasmaWayland,
+             "Log in to KDE Plasma using a Wayland session.");
+
+    const QString krfb = QStandardPaths::findExecutable("krfb-virtualmonitor");
+    const QString kscreen = QStandardPaths::findExecutable("kscreen-doctor");
+    const QString systemdRun = QStandardPaths::findExecutable("systemd-run");
+    const QString systemctl = QStandardPaths::findExecutable("systemctl");
+    const QString journalctl = QStandardPaths::findExecutable("journalctl");
+    addCheck("KRFB virtual monitor", !krfb.isEmpty(),
+             "Install the KDE KRFB package that provides krfb-virtualmonitor.");
+    addCheck("KScreen command", !kscreen.isEmpty(),
+             "Install the KDE KScreen package that provides kscreen-doctor.");
+    addCheck("systemd-run", !systemdRun.isEmpty(),
+             "Install systemd and make systemd-run available in PATH.");
+    addCheck("systemctl", !systemctl.isEmpty(),
+             "Install systemd and make systemctl available in PATH.");
+    addCheck("journalctl", !journalctl.isEmpty(),
+             "Install systemd to enable service-log collection.", true);
+
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    auto dbusServiceAvailable = [&bus](const QString &service) {
+        if (!bus.isConnected() || !bus.interface()) return false;
+        const QDBusReply<bool> reply = bus.interface()->isServiceRegistered(service);
+        return reply.isValid() && reply.value();
+    };
+    addCheck("Session D-Bus", bus.isConnected(),
+             "Start Phantom from the logged-in graphical desktop session.");
+    addCheck("KWin D-Bus service", dbusServiceAvailable("org.kde.KWin"),
+             "Verify that KWin is running in the Plasma session.");
+    addCheck("KGlobalAccel D-Bus service", dbusServiceAvailable("org.kde.kglobalaccel"),
+             "Verify that KDE Global Shortcuts is running in the Plasma session.");
+
+    QString commandOutput;
+    QString commandError;
+    const bool kscreenResponding = !kscreen.isEmpty() &&
+        runCommand(kscreen, {"-j"}, &commandOutput, &commandError) &&
+        QJsonDocument::fromJson(commandOutput.toUtf8()).object().contains("outputs");
+    addCheck("KScreen output service", kscreenResponding,
+             "Restart the Plasma session and confirm kscreen-doctor -j returns output data.");
+
+    commandOutput.clear();
+    commandError.clear();
+    const bool userManagerAvailable = !systemctl.isEmpty() &&
+        runCommand(systemctl, {"--user", "show-environment"}, &commandOutput, &commandError);
+    addCheck("User systemd manager", userManagerAvailable,
+             "Check that the user systemd manager is active in this login session.");
+
+    QSettings settings;
+    settings.beginGroup("displays");
+    QStringList displayGroups = settings.childGroups();
+    settings.endGroup();
+    if (displayGroups.isEmpty()) checks << "[INFO] No Phantom display services are configured.";
+
+    if (includeLogs) {
+        checks << "" << "Recent Phantom display service health:";
+        int checkedUnits = 0;
+        for (const QString &output : displayGroups) {
+            if (checkedUnits >= 5) break;
+            const QString unit = "phantom-vdisplay-" + output.mid(QString("Virtual-").size()) + ".service";
+            QString state;
+            QString error;
+            const bool active = !systemctl.isEmpty() &&
+                runCommand(systemctl, {"--user", "is-active", unit}, &state, &error) &&
+                state == "active";
+            addCheck(unit, active, "Inspect with systemctl --user status " + unit +
+                     " and start or repair the service as needed.");
+            ++checkedUnits;
+        }
+        if (displayGroups.size() > checkedUnits) {
+            checks << QString("[INFO] Checked %1 of %2 configured display services.")
+                          .arg(checkedUnits).arg(displayGroups.size());
+        }
+
+        checks << "" << "Recent service logs:";
+        if (journalctl.isEmpty()) {
+            checks << "journalctl is unavailable.";
+        } else if (displayGroups.isEmpty()) {
+            checks << "No configured Phantom display services to inspect.";
+        } else {
+            int loggedUnits = 0;
+            for (const QString &output : displayGroups) {
+                if (loggedUnits >= 5) break;
+                const QString unit = "phantom-vdisplay-" + output.mid(QString("Virtual-").size()) + ".service";
+                QString logs;
+                QString error;
+                checks << "" << unit;
+                if (runCommand(journalctl, {"--user", "--unit=" + unit, "--lines=40", "--no-pager"},
+                               &logs, &error) && !logs.isEmpty()) {
+                    checks << logs;
+                } else {
+                    checks << (error.isEmpty() ? "No recent journal entries." : error);
+                }
+                ++loggedUnits;
+            }
+        }
+    }
+
+    QString report;
+    QTextStream stream(&report);
+    stream << "Phantom diagnostics\n"
+           << "Version: " << QCoreApplication::applicationVersion() << '\n'
+           << "Qt: " << qVersion() << '\n'
+           << "Platform plugin: " << QGuiApplication::platformName() << "\n\n"
+           << "Health checks:\n";
+    for (const QString &check : checks) stream << check << '\n';
+    stream << "\nRecent operations:\n";
+    if (recentOperations_.isEmpty()) {
+        stream << "No recent operations recorded.\n";
+    } else {
+        const int first = qMax(0, recentOperations_.size() - 30);
+        for (int i = recentOperations_.size() - 1; i >= first; --i) {
+            stream << recentOperations_.at(i) << '\n';
+        }
+    }
+    return report;
+}
+
 bool MainWindow::isPlasmaSession() const
 {
     const QString desktop = qEnvironmentVariable("XDG_CURRENT_DESKTOP");
@@ -1796,10 +2203,23 @@ bool MainWindow::isPlasmaSession() const
 
 void MainWindow::setStatus(const QString &message, bool error)
 {
+    recentOperations_ << QString("%1 %2%3")
+                             .arg(QDateTime::currentDateTime().toString(Qt::ISODate),
+                                  error ? "ERROR " : "", message);
+    if (recentOperations_.size() > 100) recentOperations_.removeFirst();
     statusLabel_->setText(message);
     statusLabel_->setProperty("error", error);
     style()->unpolish(statusLabel_);
     style()->polish(statusLabel_);
+    if (error && isHidden()) notifyUser("Phantom needs attention", message, true);
+}
+
+void MainWindow::notifyUser(const QString &title, const QString &message, bool error)
+{
+    if (!QSettings().value("notifications/enabled", true).toBool() || !trayIcon_) return;
+    trayIcon_->showMessage(title, message,
+                           error ? QSystemTrayIcon::Critical : QSystemTrayIcon::Information,
+                           error ? 8000 : 5000);
 }
 
 #include "mainwindow.moc"

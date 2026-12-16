@@ -68,6 +68,7 @@ set(CMAKE_MAKEFILE_DEPENDS
   "/run/host/usr/lib64/cmake/Qt6Core/Qt6CoreConfigExtras.cmake"
   "/run/host/usr/lib64/cmake/Qt6Core/Qt6CoreConfigVersion.cmake"
   "/run/host/usr/lib64/cmake/Qt6Core/Qt6CoreConfigVersionImpl.cmake"
+  "/run/host/usr/lib64/cmake/Qt6Core/Qt6CoreConfigureFileTemplate.in"
   "/run/host/usr/lib64/cmake/Qt6Core/Qt6CoreDependencies.cmake"
   "/run/host/usr/lib64/cmake/Qt6Core/Qt6CoreMacros.cmake"
   "/run/host/usr/lib64/cmake/Qt6Core/Qt6CoreTargets-relwithdebinfo.cmake"
@@ -425,6 +426,7 @@ set(CMAKE_MAKEFILE_OUTPUTS
 
 # Byproducts of CMake generate step:
 set(CMAKE_MAKEFILE_PRODUCTS
+  ".qt/rcc/phantom_systemd_template.qrc"
   "CMakeFiles/phantom_autogen.dir/AutogenInfo.json"
   ".qt/QtDeploySupport.cmake"
   ".qt/QtDeployTargets.cmake"

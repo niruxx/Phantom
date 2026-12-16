@@ -33,31 +33,32 @@ Windows-style virtual-display service for KDE Plasma.
 
 ## 5. Safer output switching
 
-- Detect whether a physical display is actually visible.
-- Automatically restore physical outputs if a virtual-only configuration becomes unusable.
-- Use KWin-specific APIs or compositor notifications where possible instead of relying only on `kscreen-doctor`.
-- Add a configurable recovery timeout and retry behavior.
+- [x] Detect enabled physical outputs from KScreen and watch the selected output while physical outputs are disabled.
+- [x] Persist the previous enabled output IDs before switching, so recovery survives a Phantom restart.
+- [x] Restore the previous setup if the selected output disappears or is disabled, retrying failed recovery.
+- [x] Allow the confirmation timeout and recovery retry count to be configured.
+- [ ] Verify that a display is physically visible, and use KWin-specific APIs or compositor notifications where possible instead of relying only on KScreen.
 
 ## 6. Desktop notifications
 
-- Notify users when a display is created, deleted, restored, or fails.
-- Show a countdown for confirmation windows.
-- Report shortcut registration and service startup failures.
+- [x] Notify users when a display is created, deleted, restored, or fails.
+- [x] Show confirmation countdowns in the dialog and send a warning notification near expiry.
+- [x] Report shortcut registration and display-service startup failures.
 
 ## 7. Service health and diagnostics
 
-- Check KRFB, KScreen, systemd, KGlobalAccel, KWin, and session availability.
-- Validate required commands and user services during startup.
-- Provide a diagnostic report with actionable remediation.
-- Add a troubleshooting view for logs and recent display operations.
+- [x] Check KRFB, KScreen, systemd, KGlobalAccel, KWin, and Plasma Wayland session availability.
+- [x] Validate required commands and the user systemd manager at startup; inspect configured Phantom units in Diagnostics.
+- [x] Provide a copyable diagnostic report with actionable remediation.
+- [x] Add a troubleshooting view for Phantom service logs and recent display operations.
 
 ## 8. Configuration and packaging
 
-- Add a desktop autostart entry.
-- Include systemd user-service templates.
-- Package KDE dependencies correctly for Arch Linux, Debian, and Fedora.
-- Add complete application metadata and an application icon.
-- Document installation, upgrade, and uninstallation behavior.
+- [x] Install a desktop launcher and provide a user-configurable login autostart entry.
+- [x] Package a reusable systemd user-service template and generate per-display units from user settings.
+- [x] Declare Qt, systemd, KRFB, and KScreen dependencies for Arch Linux, Debian, and Fedora packages.
+- [x] Install application metadata and the application icon.
+- [x] Document package installation, upgrades, uninstallation, and retained per-user services.
 
 ## 9. Multiple virtual displays
 

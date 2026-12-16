@@ -449,7 +449,17 @@ CMakeFiles/phantom.dir/src/main.cpp.o: \
  /run/host/usr/include/qt6/QtGui/qinputmethod.h \
  /run/host/usr/include/qt6/QtCore/qlocale.h \
  /run/host/usr/include/qt6/QtGui/qguiapplication_platform.h \
+ /run/host/usr/include/qt6/QtCore/QCommandLineOption \
+ /run/host/usr/include/qt6/QtCore/qcommandlineoption.h \
+ /run/host/usr/include/qt6/QtCore/QCommandLineParser \
+ /run/host/usr/include/qt6/QtCore/qcommandlineparser.h \
+ /run/host/usr/include/qt6/QtGui/QIcon \
+ /run/host/usr/include/qt6/QtWidgets/QStyleFactory \
+ /run/host/usr/include/qt6/QtWidgets/qstylefactory.h \
  /run/host/usr/include/qt6/QtWidgets/QMessageBox \
  /run/host/usr/include/qt6/QtWidgets/qmessagebox.h \
  /run/host/usr/include/qt6/QtWidgets/qdialog.h \
- /run/host/usr/include/qt6/QtWidgets/qdialogbuttonbox.h
+ /run/host/usr/include/qt6/QtWidgets/qdialogbuttonbox.h \
+ /run/host/usr/include/qt6/QtCore/QSettings \
+ /run/host/usr/include/qt6/QtCore/qsettings.h \
+ /run/host/usr/include/qt6/QtCore/QTextStream

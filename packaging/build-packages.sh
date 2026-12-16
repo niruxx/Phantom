@@ -8,6 +8,21 @@ if [[ "$#" -eq 0 ]]; then
     set -- archlinux deb rpm
 fi
 
+if ! command -v nfpm >/dev/null 2>&1; then
+    echo "nfpm is required to build distribution packages." >&2
+    exit 127
+fi
+
+for packager in "$@"; do
+    case "$packager" in
+        archlinux|deb|rpm) ;;
+        *)
+            echo "Unsupported packager '$packager'; use archlinux, deb, or rpm." >&2
+            exit 2
+            ;;
+    esac
+done
+
 cd "${repo_root}"
 cmake -S "${repo_root}" -B "${build_dir}" -DCMAKE_BUILD_TYPE=Release
 cmake --build "${build_dir}" --parallel

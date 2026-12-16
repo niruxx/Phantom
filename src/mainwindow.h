@@ -16,6 +16,7 @@ class QGraphicsScene;
 class QGraphicsView;
 class QKeySequenceEdit;
 class QMenu;
+class QPlainTextEdit;
 class QSystemTrayIcon;
 
 class MainWindow final : public QMainWindow
@@ -36,9 +37,14 @@ private:
     bool setPersistentOutput(const QString &output, bool enabled, QString *error = nullptr);
     bool removePersistentOutput(const QString &output, QString *error = nullptr);
     bool ensureUserLinger(QString *error = nullptr);
+    void checkOutputSafety();
+    void notifyUser(const QString &title, const QString &message, bool error = false);
+    void clearSafetyRecoveryState();
     void updatePersistenceToggle();
     void resetDisplays();
     void showSettings();
+    void showDiagnostics();
+    QString diagnosticsReport(QStringList *issues, bool includeLogs) const;
     void showWindow();
     void hideWindow();
     void updateTrayActions();
@@ -75,6 +81,7 @@ private:
     QGraphicsScene *displayScene_ = nullptr;
     QGraphicsView *displayMap_ = nullptr;
     QStringList previouslyEnabledOutputs_;
+    QStringList recentOperations_;
     bool disabledPhysicalOutput_ = false;
     QComboBox *resolutionBox_ = nullptr;
     QComboBox *refreshBox_ = nullptr;
@@ -89,6 +96,7 @@ private:
     QProcess *virtualMonitor_ = nullptr;
     QTimer *modeTimer_ = nullptr;
     QTimer *streamingTimer_ = nullptr;
+    QTimer *safetyTimer_ = nullptr;
     QString pendingOutput_;
     QString pendingMode_;
     QString pendingUnit_;
@@ -103,6 +111,10 @@ private:
     bool streamingStopRequested_ = false;
     bool streamingConfirmationActive_ = false;
     QString streamingManagedOutput_;
+    QString safetyTargetOutput_;
+    qint64 safetyRecoveryGraceUntilMs_ = 0;
+    int safetyRecoveryFailures_ = 0;
+    bool safetyRecoveryAlerted_ = false;
     QKeySequence resetShortcut_;
     QSystemTrayIcon *trayIcon_ = nullptr;
     QMenu *trayMenu_ = nullptr;

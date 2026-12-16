@@ -200,6 +200,30 @@ phantom_autogen/fast:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/phantom_autogen.dir/build.make CMakeFiles/phantom_autogen.dir/build
 .PHONY : phantom_autogen/fast
 
+build/.qt/rcc/qrc_phantom_systemd_template.o: build/.qt/rcc/qrc_phantom_systemd_template.cpp.o
+.PHONY : build/.qt/rcc/qrc_phantom_systemd_template.o
+
+# target to build an object file
+build/.qt/rcc/qrc_phantom_systemd_template.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/phantom.dir/build.make CMakeFiles/phantom.dir/build/.qt/rcc/qrc_phantom_systemd_template.cpp.o
+.PHONY : build/.qt/rcc/qrc_phantom_systemd_template.cpp.o
+
+build/.qt/rcc/qrc_phantom_systemd_template.i: build/.qt/rcc/qrc_phantom_systemd_template.cpp.i
+.PHONY : build/.qt/rcc/qrc_phantom_systemd_template.i
+
+# target to preprocess a source file
+build/.qt/rcc/qrc_phantom_systemd_template.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/phantom.dir/build.make CMakeFiles/phantom.dir/build/.qt/rcc/qrc_phantom_systemd_template.cpp.i
+.PHONY : build/.qt/rcc/qrc_phantom_systemd_template.cpp.i
+
+build/.qt/rcc/qrc_phantom_systemd_template.s: build/.qt/rcc/qrc_phantom_systemd_template.cpp.s
+.PHONY : build/.qt/rcc/qrc_phantom_systemd_template.s
+
+# target to generate assembly for a file
+build/.qt/rcc/qrc_phantom_systemd_template.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/phantom.dir/build.make CMakeFiles/phantom.dir/build/.qt/rcc/qrc_phantom_systemd_template.cpp.s
+.PHONY : build/.qt/rcc/qrc_phantom_systemd_template.cpp.s
+
 phantom_autogen/mocs_compilation.o: phantom_autogen/mocs_compilation.cpp.o
 .PHONY : phantom_autogen/mocs_compilation.o
 
@@ -287,6 +311,9 @@ help:
 	@echo "... phantom_autogen"
 	@echo "... phantom_autogen_timestamp_deps"
 	@echo "... phantom"
+	@echo "... build/.qt/rcc/qrc_phantom_systemd_template.o"
+	@echo "... build/.qt/rcc/qrc_phantom_systemd_template.i"
+	@echo "... build/.qt/rcc/qrc_phantom_systemd_template.s"
 	@echo "... phantom_autogen/mocs_compilation.o"
 	@echo "... phantom_autogen/mocs_compilation.i"
 	@echo "... phantom_autogen/mocs_compilation.s"

@@ -1,0 +1,5 @@
+/tmp/phantom-install/bin/phantom
+/tmp/phantom-install/share/applications/org.phantom.VirtualDisplay.desktop
+/tmp/phantom-install/share/icons/hicolor/scalable/apps/org.phantom.VirtualDisplay.svg
+/tmp/phantom-install/share/metainfo/org.phantom.VirtualDisplay.metainfo.xml
+/tmp/phantom-install/share/phantom/systemd/user/phantom-vdisplay.service.in

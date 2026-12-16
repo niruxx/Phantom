@@ -13,9 +13,18 @@ qt_add_executable(phantom
     src/mainwindow.cpp
     src/mainwindow.h
 )
+set_source_files_properties(packaging/systemd/phantom-vdisplay.service.in
+    PROPERTIES QT_RESOURCE_ALIAS phantom-vdisplay.service.in)
+qt_add_resources(phantom phantom_systemd_template
+    PREFIX "/phantom"
+    FILES packaging/systemd/phantom-vdisplay.service.in)
 target_link_libraries(phantom PRIVATE Qt6::Widgets Qt6::DBus)
 install(TARGETS phantom RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES packaging/linux/org.phantom.VirtualDisplay.desktop
         DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 install(FILES packaging/linux/org.phantom.VirtualDisplay.svg
         DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
+install(FILES packaging/linux/org.phantom.VirtualDisplay.metainfo.xml
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/metainfo)
+install(FILES packaging/systemd/phantom-vdisplay.service.in
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/phantom/systemd/user)

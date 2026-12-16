@@ -1,0 +1,6 @@
+<RCC>
+  <qresource prefix="/phantom">
+    <file alias="phantom-vdisplay.service.in">/home/niruxxdaboi/Documents/GitHub/Phantom/packaging/systemd/phantom-vdisplay.service.in</file>
+  </qresource>
+</RCC>
+

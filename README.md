@@ -62,7 +62,24 @@ The package manifest creates Arch Linux, Debian, and Fedora packages from the sa
 
 This produces `dist/phantom-0.1.0-1-x86_64.pkg.tar.zst`, a Debian `.deb`, and a Fedora `.rpm`. To build one format only, pass `archlinux`, `deb`, or `rpm` to the script. Build on the target distribution (or its matching container) to use that distribution's compiler, Qt libraries, and dependency metadata.
 
-KDE backend packages are optional dependencies. The repository does not yet include a license declaration, so package metadata marks the license as `LicenseRef-Unknown` until the project license is chosen.
+The distribution packages declare Qt, systemd, KRFB, and KScreen as runtime dependencies. The repository does not yet include a license declaration, so package metadata marks the license as `LicenseRef-Unknown` until the project license is chosen.
+
+### Install, upgrade, and remove packages
+
+Build the package for the distribution where it will be installed. Install or upgrade with the matching package manager:
+
+```sh
+# Arch Linux
+sudo pacman -U dist/phantom-0.1.0-1-x86_64.pkg.tar.zst
+
+# Debian or Ubuntu
+sudo apt install ./dist/phantom_0.1.0-1_amd64.deb
+
+# Fedora
+sudo dnf install ./dist/phantom-0.1.0-1.x86_64.rpm
+```
+
+Use the same install command with a newer package to upgrade. Before removing Phantom, stop its virtual displays and turn off **Start selected display at boot** for persistent displays. Remove the package with `sudo pacman -Rns phantom`, `sudo apt remove phantom`, or `sudo dnf remove phantom`. Package removal does not delete per-user Phantom settings or generated user-systemd units; disable persistent displays from Phantom before uninstalling if they should not continue running.
 
 ## Create and stop a display
 
@@ -72,7 +89,7 @@ KDE backend packages are optional dependencies. The repository does not yet incl
 4. Select **Create display**. Phantom creates an output named `Virtual-Phantom-<name>` and asks KWin to use the requested mode.
 5. Select a Phantom output in **Active outputs** and choose **Stop selected** when finished.
 
-Use **Refresh list** if the display layout needs updating. Displays appear as selectable tiles arranged to match the desktop layout. After creating a virtual display, confirm it within 30 seconds or Phantom deletes it. When the toggle disables a physical screen, Phantom gives you 30 seconds to confirm that you can still see the selected screen. If you do not confirm, it restores the previously enabled displays. Phantom also restores physical displays before the app exits or the Plasma session shuts down, including logout started with Ctrl+Alt+Delete. Open **Settings** to customize the global shortcut that restores physical displays and stops the selected Phantom virtual display; the default is Ctrl+Alt+R. The display runs as a user service, so closing Phantom does not stop it. Phantom only stops outputs with the `Virtual-Phantom-` prefix.
+Use **Refresh list** if the display layout needs updating. Displays appear as selectable tiles arranged to match the desktop layout. After creating a virtual display, confirm it within the configured timeout or Phantom deletes it. When disabling other displays, Phantom asks you to confirm that you can still see the selected screen; if you do not confirm, it restores the previously enabled outputs. The timeout (10–120 seconds) and recovery retry count can be changed in **Settings**. Phantom saves the recovery state before switching and watches the selected output; if it disappears or becomes disabled, Phantom retries restoring the previous outputs, including after Phantom restarts. KScreen reports output enablement, which cannot guarantee that a physical panel is actually visible; test display switching carefully. Phantom also restores physical displays before the app exits or the Plasma session shuts down, including logout started with Ctrl+Alt+Delete. Open **Settings** to customize the global shortcut that restores physical displays and stops the selected Phantom virtual display; the default is Ctrl+Alt+R. Desktop notifications are enabled by default and can be turned off in **Settings**. The display runs as a user service, so closing Phantom does not stop it. Phantom only stops outputs with the `Virtual-Phantom-` prefix.
 
 Phantom can remain in the system tray after its window is closed. The tray menu can show the window, create or stop a display, restore physical displays, open Settings, or quit. Enable **Start Phantom automatically on login** in Settings to create a user autostart entry, and enable **Start minimized in the system tray** to keep the window hidden after login.
 
@@ -112,6 +129,8 @@ Steam Remote Play uses Steam's host capture path, so creating a Phantom display 
 Steam Remote Play capture on Linux depends on the Steam build, Wayland/PipeWire support, and desktop configuration. Phantom does not configure Steam or guarantee that Steam can target an individual virtual output. See [Steam Remote Play support](https://help.steampowered.com/en/faqs/view/0689-74B8-92AC-10F2?l=english) for Steam's host and client settings.
 
 ## Troubleshooting
+
+Open **Diagnostics** from the main window or system tray to run health checks, inspect recent Phantom display-service logs and operations, and copy a report with suggested fixes. The same required-command and session checks run at startup; any issues appear in the status area. Review the report before sharing it because service logs can contain local usernames or paths.
 
 ### Phantom says no outputs were found
 

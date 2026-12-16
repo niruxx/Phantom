@@ -69,13 +69,19 @@ include CMakeFiles/phantom.dir/progress.make
 # Include the compile flags for this target's objects.
 include CMakeFiles/phantom.dir/flags.make
 
+.qt/rcc/qrc_phantom_systemd_template.cpp: /home/niruxxdaboi/Documents/GitHub/Phantom/packaging/systemd/phantom-vdisplay.service.in
+.qt/rcc/qrc_phantom_systemd_template.cpp: .qt/rcc/phantom_systemd_template.qrc
+.qt/rcc/qrc_phantom_systemd_template.cpp: /run/host/usr/lib/qt6/rcc
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --blue --bold --progress-dir=/home/niruxxdaboi/Documents/GitHub/Phantom/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_1) "Running rcc for resource phantom_systemd_template"
+	/run/host/usr/lib/qt6/rcc --output /home/niruxxdaboi/Documents/GitHub/Phantom/build/.qt/rcc/qrc_phantom_systemd_template.cpp --name phantom_systemd_template /home/niruxxdaboi/Documents/GitHub/Phantom/build/.qt/rcc/phantom_systemd_template.qrc
+
 CMakeFiles/phantom.dir/codegen:
 .PHONY : CMakeFiles/phantom.dir/codegen
 
 CMakeFiles/phantom.dir/phantom_autogen/mocs_compilation.cpp.o: CMakeFiles/phantom.dir/flags.make
 CMakeFiles/phantom.dir/phantom_autogen/mocs_compilation.cpp.o: phantom_autogen/mocs_compilation.cpp
 CMakeFiles/phantom.dir/phantom_autogen/mocs_compilation.cpp.o: CMakeFiles/phantom.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/niruxxdaboi/Documents/GitHub/Phantom/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_1) "Building CXX object CMakeFiles/phantom.dir/phantom_autogen/mocs_compilation.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/niruxxdaboi/Documents/GitHub/Phantom/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_2) "Building CXX object CMakeFiles/phantom.dir/phantom_autogen/mocs_compilation.cpp.o"
 	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/phantom.dir/phantom_autogen/mocs_compilation.cpp.o -MF CMakeFiles/phantom.dir/phantom_autogen/mocs_compilation.cpp.o.d -o CMakeFiles/phantom.dir/phantom_autogen/mocs_compilation.cpp.o -c /home/niruxxdaboi/Documents/GitHub/Phantom/build/phantom_autogen/mocs_compilation.cpp
 
 CMakeFiles/phantom.dir/phantom_autogen/mocs_compilation.cpp.i: cmake_force
@@ -89,7 +95,7 @@ CMakeFiles/phantom.dir/phantom_autogen/mocs_compilation.cpp.s: cmake_force
 CMakeFiles/phantom.dir/src/main.cpp.o: CMakeFiles/phantom.dir/flags.make
 CMakeFiles/phantom.dir/src/main.cpp.o: /home/niruxxdaboi/Documents/GitHub/Phantom/src/main.cpp
 CMakeFiles/phantom.dir/src/main.cpp.o: CMakeFiles/phantom.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/niruxxdaboi/Documents/GitHub/Phantom/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_2) "Building CXX object CMakeFiles/phantom.dir/src/main.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/niruxxdaboi/Documents/GitHub/Phantom/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_3) "Building CXX object CMakeFiles/phantom.dir/src/main.cpp.o"
 	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/phantom.dir/src/main.cpp.o -MF CMakeFiles/phantom.dir/src/main.cpp.o.d -o CMakeFiles/phantom.dir/src/main.cpp.o -c /home/niruxxdaboi/Documents/GitHub/Phantom/src/main.cpp
 
 CMakeFiles/phantom.dir/src/main.cpp.i: cmake_force
@@ -103,7 +109,7 @@ CMakeFiles/phantom.dir/src/main.cpp.s: cmake_force
 CMakeFiles/phantom.dir/src/mainwindow.cpp.o: CMakeFiles/phantom.dir/flags.make
 CMakeFiles/phantom.dir/src/mainwindow.cpp.o: /home/niruxxdaboi/Documents/GitHub/Phantom/src/mainwindow.cpp
 CMakeFiles/phantom.dir/src/mainwindow.cpp.o: CMakeFiles/phantom.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/niruxxdaboi/Documents/GitHub/Phantom/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_3) "Building CXX object CMakeFiles/phantom.dir/src/mainwindow.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/niruxxdaboi/Documents/GitHub/Phantom/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_4) "Building CXX object CMakeFiles/phantom.dir/src/mainwindow.cpp.o"
 	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/phantom.dir/src/mainwindow.cpp.o -MF CMakeFiles/phantom.dir/src/mainwindow.cpp.o.d -o CMakeFiles/phantom.dir/src/mainwindow.cpp.o -c /home/niruxxdaboi/Documents/GitHub/Phantom/src/mainwindow.cpp
 
 CMakeFiles/phantom.dir/src/mainwindow.cpp.i: cmake_force
@@ -114,11 +120,26 @@ CMakeFiles/phantom.dir/src/mainwindow.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/phantom.dir/src/mainwindow.cpp.s"
 	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/niruxxdaboi/Documents/GitHub/Phantom/src/mainwindow.cpp -o CMakeFiles/phantom.dir/src/mainwindow.cpp.s
 
+CMakeFiles/phantom.dir/build/.qt/rcc/qrc_phantom_systemd_template.cpp.o: CMakeFiles/phantom.dir/flags.make
+CMakeFiles/phantom.dir/build/.qt/rcc/qrc_phantom_systemd_template.cpp.o: .qt/rcc/qrc_phantom_systemd_template.cpp
+CMakeFiles/phantom.dir/build/.qt/rcc/qrc_phantom_systemd_template.cpp.o: CMakeFiles/phantom.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/niruxxdaboi/Documents/GitHub/Phantom/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_5) "Building CXX object CMakeFiles/phantom.dir/build/.qt/rcc/qrc_phantom_systemd_template.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/phantom.dir/build/.qt/rcc/qrc_phantom_systemd_template.cpp.o -MF CMakeFiles/phantom.dir/build/.qt/rcc/qrc_phantom_systemd_template.cpp.o.d -o CMakeFiles/phantom.dir/build/.qt/rcc/qrc_phantom_systemd_template.cpp.o -c /home/niruxxdaboi/Documents/GitHub/Phantom/build/.qt/rcc/qrc_phantom_systemd_template.cpp
+
+CMakeFiles/phantom.dir/build/.qt/rcc/qrc_phantom_systemd_template.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/phantom.dir/build/.qt/rcc/qrc_phantom_systemd_template.cpp.i"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/niruxxdaboi/Documents/GitHub/Phantom/build/.qt/rcc/qrc_phantom_systemd_template.cpp > CMakeFiles/phantom.dir/build/.qt/rcc/qrc_phantom_systemd_template.cpp.i
+
+CMakeFiles/phantom.dir/build/.qt/rcc/qrc_phantom_systemd_template.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/phantom.dir/build/.qt/rcc/qrc_phantom_systemd_template.cpp.s"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/niruxxdaboi/Documents/GitHub/Phantom/build/.qt/rcc/qrc_phantom_systemd_template.cpp -o CMakeFiles/phantom.dir/build/.qt/rcc/qrc_phantom_systemd_template.cpp.s
+
 # Object files for target phantom
 phantom_OBJECTS = \
 "CMakeFiles/phantom.dir/phantom_autogen/mocs_compilation.cpp.o" \
 "CMakeFiles/phantom.dir/src/main.cpp.o" \
-"CMakeFiles/phantom.dir/src/mainwindow.cpp.o"
+"CMakeFiles/phantom.dir/src/mainwindow.cpp.o" \
+"CMakeFiles/phantom.dir/build/.qt/rcc/qrc_phantom_systemd_template.cpp.o"
 
 # External object files for target phantom
 phantom_EXTERNAL_OBJECTS =
@@ -126,6 +147,7 @@ phantom_EXTERNAL_OBJECTS =
 phantom: CMakeFiles/phantom.dir/phantom_autogen/mocs_compilation.cpp.o
 phantom: CMakeFiles/phantom.dir/src/main.cpp.o
 phantom: CMakeFiles/phantom.dir/src/mainwindow.cpp.o
+phantom: CMakeFiles/phantom.dir/build/.qt/rcc/qrc_phantom_systemd_template.cpp.o
 phantom: CMakeFiles/phantom.dir/build.make
 phantom: CMakeFiles/phantom.dir/compiler_depend.ts
 phantom: /run/host/usr/lib/libQt6Widgets.so.6.12.1
@@ -135,7 +157,7 @@ phantom: /run/host/usr/lib/libQt6Core.so.6.12.1
 phantom: /run/host/usr/lib/libGLX.so
 phantom: /run/host/usr/lib/libOpenGL.so
 phantom: CMakeFiles/phantom.dir/link.txt
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir=/home/niruxxdaboi/Documents/GitHub/Phantom/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_4) "Linking CXX executable phantom"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir=/home/niruxxdaboi/Documents/GitHub/Phantom/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_6) "Linking CXX executable phantom"
 	$(CMAKE_COMMAND) -E cmake_link_script CMakeFiles/phantom.dir/link.txt --verbose=$(VERBOSE)
 
 # Rule to build all files generated by this target.
@@ -146,7 +168,7 @@ CMakeFiles/phantom.dir/clean:
 	$(CMAKE_COMMAND) -P CMakeFiles/phantom.dir/cmake_clean.cmake
 .PHONY : CMakeFiles/phantom.dir/clean
 
-CMakeFiles/phantom.dir/depend:
+CMakeFiles/phantom.dir/depend: .qt/rcc/qrc_phantom_systemd_template.cpp
 	cd /home/niruxxdaboi/Documents/GitHub/Phantom/build && $(CMAKE_COMMAND) -E cmake_depends "Unix Makefiles" /home/niruxxdaboi/Documents/GitHub/Phantom /home/niruxxdaboi/Documents/GitHub/Phantom /home/niruxxdaboi/Documents/GitHub/Phantom/build /home/niruxxdaboi/Documents/GitHub/Phantom/build /home/niruxxdaboi/Documents/GitHub/Phantom/build/CMakeFiles/phantom.dir/DependInfo.cmake "--color=$(COLOR)" phantom
 .PHONY : CMakeFiles/phantom.dir/depend
 
