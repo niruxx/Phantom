@@ -12,7 +12,12 @@
 
 int main(int argc, char *argv[])
 {
+    const bool hadStyleOverride = qEnvironmentVariableIsSet("QT_STYLE_OVERRIDE");
+    const QByteArray previousStyleOverride = qgetenv("QT_STYLE_OVERRIDE");
+    qputenv("QT_STYLE_OVERRIDE", "Fusion");
     QApplication app(argc, argv);
+    if (hadStyleOverride) qputenv("QT_STYLE_OVERRIDE", previousStyleOverride);
+    else qunsetenv("QT_STYLE_OVERRIDE");
     QApplication::setApplicationName("Phantom");
     QApplication::setApplicationVersion("0.1.0");
     QApplication::setOrganizationName("Phantom");

@@ -65,8 +65,10 @@ private:
 private:
     void setStatus(const QString &message, bool error = false);
     bool runKScreenDoctor(const QStringList &arguments, QString *error = nullptr);
+    bool hasDisplayConflict(const QString &output, QString *error = nullptr) const;
     bool isPlasmaSession() const;
     QString selectedOutputName() const;
+    void updateDisplayProfileControl();
 
     QLineEdit *nameEdit_ = nullptr;
     QLineEdit *passwordEdit_ = nullptr;
@@ -86,6 +88,7 @@ private:
     QComboBox *resolutionBox_ = nullptr;
     QComboBox *refreshBox_ = nullptr;
     QComboBox *profileBox_ = nullptr;
+    QComboBox *displayProfileBox_ = nullptr;
     QComboBox *sunshineProfile_ = nullptr;
     QComboBox *moonlightProfile_ = nullptr;
     QComboBox *steamProfile_ = nullptr;
@@ -93,6 +96,7 @@ private:
     QLabel *statusLabel_ = nullptr;
     QPushButton *startButton_ = nullptr;
     QPushButton *stopButton_ = nullptr;
+    QPushButton *assignProfileButton_ = nullptr;
     QProcess *virtualMonitor_ = nullptr;
     QTimer *modeTimer_ = nullptr;
     QTimer *streamingTimer_ = nullptr;

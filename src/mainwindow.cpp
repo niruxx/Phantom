@@ -14,6 +14,7 @@
 #include <QDBusConnectionInterface>
 #include <QDBusMessage>
 #include <QDBusReply>
+#include <QGraphicsDropShadowEffect>
 #include <QFontMetrics>
 #include <QFormLayout>
 #include <QFrame>
@@ -35,10 +36,12 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QPainter>
+#include <QPalette>
 #include <QPlainTextEdit>
 #include <QStyle>
 #include <QStyleOptionGraphicsItem>
 #include <QRegularExpression>
+#include <QScrollArea>
 #include <QSessionManager>
 #include <QSettings>
 #include <QSpinBox>
@@ -61,6 +64,11 @@ QFrame *card(QWidget *parent)
     auto *frame = new QFrame(parent);
     frame->setObjectName("card");
     frame->setFrameShape(QFrame::StyledPanel);
+    auto *shadow = new QGraphicsDropShadowEffect(frame);
+    shadow->setBlurRadius(18);
+    shadow->setColor(QColor(0, 0, 0, 70));
+    shadow->setOffset(0, 4);
+    frame->setGraphicsEffect(shadow);
     return frame;
 }
 
@@ -271,64 +279,88 @@ private:
     QString mode_;
     bool enabled_ = false;
 };
+
+QString outputCategory(const QString &name)
+{
+    if (name.startsWith("Virtual-Phantom-")) return "Phantom-managed";
+    if (name.startsWith("Virtual-") || name.startsWith("Meta-")) return "Other virtual";
+    return "Physical";
+}
 }
 
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
 {
     setWindowTitle("Phantom — Virtual Displays");
-    setMinimumSize(920, 700);
+    setMinimumSize(820, 640);
     resize(1080, 760);
 
     auto *central = new QWidget(this);
     central->setObjectName("appBackground");
     auto *root = new QVBoxLayout(central);
-    root->setContentsMargins(28, 24, 28, 24);
-    root->setSpacing(18);
+    root->setContentsMargins(18, 12, 18, 12);
+    root->setSpacing(10);
 
-    auto *header = new QHBoxLayout;
-    auto *brandMark = new QLabel("P", central);
-    brandMark->setObjectName("brandMark");
-    brandMark->setFixedSize(48, 48);
-    brandMark->setAlignment(Qt::AlignCenter);
+    auto *header = new QVBoxLayout;
+    header->setSpacing(2);
     auto *titleBlock = new QVBoxLayout;
     auto *title = new QLabel("Phantom", central);
     title->setObjectName("appTitle");
+    title->setAlignment(Qt::AlignCenter);
     auto *subtitle = new QLabel("Virtual displays for KDE Plasma", central);
     subtitle->setObjectName("appSubtitle");
+    subtitle->setAlignment(Qt::AlignCenter);
     titleBlock->addWidget(title);
     titleBlock->addWidget(subtitle);
     titleBlock->setSpacing(0);
-    header->addWidget(brandMark);
     header->addLayout(titleBlock);
-    header->addStretch();
+    auto *headerActions = new QHBoxLayout;
+    headerActions->addStretch();
     auto *settingsButton = new QPushButton("Settings", central);
     settingsButton->setObjectName("secondaryButton");
     auto *diagnosticsButton = new QPushButton("Diagnostics", central);
     diagnosticsButton->setObjectName("secondaryButton");
-    header->addWidget(diagnosticsButton);
-    header->addWidget(settingsButton);
+    headerActions->addWidget(diagnosticsButton);
+    headerActions->addWidget(settingsButton);
+    headerActions->addStretch();
+    header->addLayout(headerActions);
     root->addLayout(header);
 
-    auto *content = new QHBoxLayout;
-    content->setSpacing(18);
+    auto *scrollArea = new QScrollArea(central);
+    scrollArea->setObjectName("pageScrollArea");
+    scrollArea->setWidgetResizable(true);
+    scrollArea->setFrameShape(QFrame::NoFrame);
+    scrollArea->setAlignment(Qt::AlignHCenter | Qt::AlignTop);
+    auto *page = new QWidget(scrollArea);
+    page->setObjectName("pageContent");
+    page->setMaximumWidth(1100);
+    auto *content = new QHBoxLayout(page);
+    content->setContentsMargins(6, 8, 6, 12);
+    content->setSpacing(16);
     auto *leftColumn = new QVBoxLayout;
-    leftColumn->setSpacing(18);
+    leftColumn->setSpacing(14);
+    auto *rightColumn = new QVBoxLayout;
+    rightColumn->setSpacing(14);
+    scrollArea->setWidget(page);
+    root->addWidget(scrollArea, 1);
 
-    auto *configurationCard = card(central);
+    auto *configurationCard = card(page);
+    configurationCard->setObjectName("configurationCard");
     auto *configurationLayout = new QVBoxLayout(configurationCard);
-    configurationLayout->setContentsMargins(22, 20, 22, 22);
-    configurationLayout->setSpacing(16);
+    configurationLayout->setContentsMargins(18, 16, 18, 16);
+    configurationLayout->setSpacing(10);
     configurationLayout->addWidget(sectionTitle("Create a virtual display", configurationCard));
     auto *configurationSubtitle = new QLabel(
-        "Choose a profile and configure the display KWin will expose.", configurationCard);
+        "Set a name, mode, refresh rate, and optional VNC password.", configurationCard);
     configurationSubtitle->setObjectName("sectionSubtitle");
     configurationSubtitle->setWordWrap(true);
     configurationLayout->addWidget(configurationSubtitle);
 
     auto *form = new QFormLayout;
     form->setContentsMargins(0, 4, 0, 0);
-    form->setHorizontalSpacing(14);
-    form->setVerticalSpacing(12);
+    form->setFieldGrowthPolicy(QFormLayout::ExpandingFieldsGrow);
+    form->setRowWrapPolicy(QFormLayout::DontWrapRows);
+    form->setHorizontalSpacing(12);
+    form->setVerticalSpacing(8);
     form->setLabelAlignment(Qt::AlignLeft | Qt::AlignVCenter);
     nameEdit_ = new QLineEdit("Stream", configurationCard);
     nameEdit_->setMaxLength(32);
@@ -348,64 +380,69 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     form->addRow("Resolution", resolutionBox_);
     form->addRow("Refresh rate (Hz)", refreshBox_);
     configurationLayout->addLayout(form);
+    leftColumn->addWidget(configurationCard);
 
-    auto *profileDivider = new QFrame(configurationCard);
-    profileDivider->setObjectName("divider");
-    profileDivider->setFrameShape(QFrame::HLine);
-    configurationLayout->addWidget(profileDivider);
-    configurationLayout->addWidget(sectionTitle("Profiles", configurationCard));
-    profileBox_ = new QComboBox(configurationCard);
+    auto *profilesCard = card(page);
+    profilesCard->setObjectName("profilesCard");
+    auto *profilesLayout = new QVBoxLayout(profilesCard);
+    profilesLayout->setContentsMargins(18, 16, 18, 16);
+    profilesLayout->setSpacing(8);
+    profilesLayout->addWidget(sectionTitle("Profiles", profilesCard));
+    profileBox_ = new QComboBox(profilesCard);
     profileBox_->setEditable(true);
     profileBox_->setInsertPolicy(QComboBox::NoInsert);
-    profileStartOnLogin_ = new QCheckBox("Start this profile on login", configurationCard);
+    profileStartOnLogin_ = new QCheckBox("Start this profile on login", profilesCard);
     auto *profileActions = new QHBoxLayout;
-    auto *saveProfileButton = new QPushButton("Save", configurationCard);
+    auto *saveProfileButton = new QPushButton("Save", profilesCard);
     saveProfileButton->setObjectName("secondaryButton");
-    auto *startProfileButton = new QPushButton("Start", configurationCard);
+    auto *startProfileButton = new QPushButton("Start", profilesCard);
     startProfileButton->setObjectName("primaryButton");
-    auto *deleteProfileButton = new QPushButton("Delete", configurationCard);
+    auto *deleteProfileButton = new QPushButton("Delete", profilesCard);
     deleteProfileButton->setObjectName("dangerButton");
     profileActions->addWidget(saveProfileButton);
     profileActions->addWidget(startProfileButton);
     profileActions->addWidget(deleteProfileButton);
     auto *profileForm = new QFormLayout;
     profileForm->setContentsMargins(0, 0, 0, 0);
-    profileForm->setHorizontalSpacing(14);
-    profileForm->setVerticalSpacing(12);
+    profileForm->setFieldGrowthPolicy(QFormLayout::ExpandingFieldsGrow);
+    profileForm->setRowWrapPolicy(QFormLayout::DontWrapRows);
+    profileForm->setHorizontalSpacing(12);
+    profileForm->setVerticalSpacing(8);
     profileForm->addRow("Profile", profileBox_);
     profileForm->addRow("", profileStartOnLogin_);
     profileForm->addRow("", profileActions);
-    configurationLayout->addLayout(profileForm);
-    leftColumn->addWidget(configurationCard);
+    profilesLayout->addLayout(profileForm);
+    leftColumn->addWidget(profilesCard);
 
-    auto *actionsCard = card(central);
-    auto *actionsLayout = new QVBoxLayout(actionsCard);
-    actionsLayout->setContentsMargins(20, 18, 20, 18);
+    auto *actionsCard = card(page);
+    actionsCard->setObjectName("actionsCard");
+    auto *actionsLayout = new QHBoxLayout(actionsCard);
+    actionsLayout->setContentsMargins(12, 10, 12, 10);
     actionsLayout->setSpacing(10);
     startButton_ = new QPushButton("Create display", actionsCard);
     startButton_->setObjectName("primaryButton");
     stopButton_ = new QPushButton("Stop selected", actionsCard);
     stopButton_->setObjectName("dangerButton");
-    actionsLayout->addWidget(startButton_);
-    actionsLayout->addWidget(stopButton_);
+    actionsLayout->addWidget(startButton_, 1);
+    actionsLayout->addWidget(stopButton_, 1);
     leftColumn->addWidget(actionsCard);
     leftColumn->addStretch();
-    content->addLayout(leftColumn, 4);
 
     outputsList_ = new QListWidget(central);
     outputsList_->setToolTip("KScreen outputs currently visible to the compositor.");
     outputsList_->hide();
-    auto *rightColumn = new QVBoxLayout;
-    rightColumn->setSpacing(18);
-    auto *displayCard = card(central);
+    auto *displayCard = card(page);
+    displayCard->setObjectName("displayCard");
     auto *displayLayout = new QVBoxLayout(displayCard);
-    displayLayout->setContentsMargins(22, 20, 22, 22);
-    displayLayout->setSpacing(14);
+    displayLayout->setContentsMargins(18, 16, 18, 16);
+    displayLayout->setSpacing(10);
     auto *displayHeader = new QHBoxLayout;
     auto *displayTitleBlock = new QVBoxLayout;
     displayTitleBlock->addWidget(sectionTitle("Display layout", displayCard));
-    auto *displaySubtitle = new QLabel("Select a display to manage it.", displayCard);
+    auto *displaySubtitle = new QLabel(
+        "Phantom-managed, other virtual, and physical outputs. Select a display to manage it.", displayCard);
     displaySubtitle->setObjectName("sectionSubtitle");
+    displaySubtitle->setWordWrap(true);
     displayTitleBlock->addWidget(displaySubtitle);
     displayTitleBlock->setSpacing(2);
     auto *refreshButton = new QPushButton("Refresh", displayCard);
@@ -418,19 +455,30 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     displayScene_ = new QGraphicsScene(this);
     displayMap_ = new QGraphicsView(displayScene_, displayCard);
     displayMap_->setObjectName("displayCanvas");
-    displayMap_->setMinimumHeight(330);
+    displayMap_->setMinimumHeight(230);
     displayMap_->setRenderHint(QPainter::Antialiasing);
     displayMap_->setFrameShape(QFrame::NoFrame);
     displayMap_->setAlignment(Qt::AlignCenter);
     displayLayout->addWidget(displayMap_, 1);
     displayLayout->addWidget(outputsList_, 1);
-    rightColumn->addWidget(displayCard, 1);
+    rightColumn->addWidget(displayCard);
 
-    auto *safetyCard = card(central);
+    auto *safetyCard = card(page);
+    safetyCard->setObjectName("safetyCard");
     auto *safetyLayout = new QVBoxLayout(safetyCard);
-    safetyLayout->setContentsMargins(22, 18, 22, 18);
-    safetyLayout->setSpacing(12);
+    safetyLayout->setContentsMargins(18, 16, 18, 16);
+    safetyLayout->setSpacing(8);
     safetyLayout->addWidget(sectionTitle("Display safety", safetyCard));
+    safetyLayout->addWidget(new QLabel("Profile assigned to selected display", safetyCard));
+    displayProfileBox_ = new QComboBox(safetyCard);
+    displayProfileBox_->setToolTip(
+        "Associate a saved profile with this display. The assigned profile is shown on its display tile.");
+    auto *assignLayout = new QHBoxLayout;
+    assignLayout->addWidget(displayProfileBox_, 1);
+    assignProfileButton_ = new QPushButton("Assign", safetyCard);
+    assignProfileButton_->setObjectName("secondaryButton");
+    assignLayout->addWidget(assignProfileButton_);
+    safetyLayout->addLayout(assignLayout);
     disableOtherDisplays_ = new QCheckBox("Disable other displays", safetyCard);
     disableOtherDisplays_->setToolTip("Keep the selected output enabled and disable the other enabled outputs. Confirm within the configured timeout or the previous display setup is restored.");
     safetyLayout->addWidget(disableOtherDisplays_);
@@ -438,52 +486,95 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     startOnLogin_->setToolTip("Create an enabled user-systemd service so this Phantom virtual display starts automatically at boot.");
     safetyLayout->addWidget(startOnLogin_);
     rightColumn->addWidget(safetyCard);
+    rightColumn->addStretch();
+    content->addLayout(leftColumn, 5);
     content->addLayout(rightColumn, 6);
-    root->addLayout(content, 1);
 
     statusLabel_ = new QLabel("Ready", central);
     statusLabel_->setObjectName("statusLabel");
     statusLabel_->setWordWrap(true);
-    statusLabel_->setMinimumHeight(44);
+    statusLabel_->setMinimumHeight(42);
     root->addWidget(statusLabel_);
     setCentralWidget(central);
 
+    QPalette palette = QApplication::palette();
+    palette.setColor(QPalette::Window, QColor("#121318"));
+    palette.setColor(QPalette::WindowText, QColor("#e6e1e9"));
+    palette.setColor(QPalette::Base, QColor("#1b1b22"));
+    palette.setColor(QPalette::AlternateBase, QColor("#25242c"));
+    palette.setColor(QPalette::Text, QColor("#e6e1e9"));
+    palette.setColor(QPalette::Button, QColor("#302e37"));
+    palette.setColor(QPalette::ButtonText, QColor("#e6e1e9"));
+    palette.setColor(QPalette::Highlight, QColor("#d0bcff"));
+    palette.setColor(QPalette::HighlightedText, QColor("#381e72"));
+    palette.setColor(QPalette::Mid, QColor("#49454f"));
+    palette.setColor(QPalette::Disabled, QPalette::ButtonText, QColor("#938f99"));
+    palette.setColor(QPalette::Disabled, QPalette::Text, QColor("#938f99"));
+    QApplication::setPalette(palette);
+
     qApp->setStyleSheet(
-        "QWidget#appBackground { background: #f4f6fb; color: #172033; }"
-        "QLabel#appTitle { font-size: 26px; font-weight: 700; color: #172033; }"
-        "QLabel#appSubtitle, QLabel#sectionSubtitle { color: #657187; font-size: 13px; }"
-        "QLabel#brandMark { background: qlineargradient(x1:0,y1:0,x2:1,y2:1,"
-        "stop:0 #6d5dfc, stop:1 #8b5cf6); color: white; border-radius: 14px;"
-        "font-size: 24px; font-weight: 800; }"
-        "QFrame#card { background: #ffffff; border: 1px solid #e2e6ef;"
-        "border-radius: 16px; }"
-        "QLabel#sectionTitle { color: #172033; font-size: 16px; font-weight: 700; }"
-        "QFrame#divider { color: #edf0f5; }"
-        "QLineEdit, QComboBox { background: #f8f9fc; border: 1px solid #dce1ea;"
-        "border-radius: 8px; padding: 8px 10px; min-height: 20px; }"
-        "QLineEdit:focus, QComboBox:focus { border: 2px solid #7161ef; background: #ffffff; }"
-        "QComboBox::drop-down { border: none; width: 28px; }"
-        "QPushButton { border-radius: 9px; padding: 10px 14px; font-weight: 600; }"
-        "QPushButton#primaryButton { background: #6d5dfc; color: white; border: 1px solid #6d5dfc; }"
-        "QPushButton#primaryButton:hover { background: #5d4ee8; }"
-        "QPushButton#secondaryButton { background: #f2f4f8; color: #33415c; border: 1px solid #dce1ea; }"
-        "QPushButton#secondaryButton:hover { background: #e8ebf2; }"
-        "QPushButton#dangerButton { background: #fff5f5; color: #c53030; border: 1px solid #fecaca; }"
-        "QPushButton#dangerButton:hover { background: #fee2e2; }"
-        "QCheckBox { spacing: 9px; color: #33415c; }"
-        "QCheckBox::indicator { width: 18px; height: 18px; border: 1px solid #bdc5d4;"
-        "border-radius: 5px; background: #ffffff; }"
-        "QCheckBox::indicator:checked { background: #6d5dfc; border-color: #6d5dfc; }"
-        "QGraphicsView#displayCanvas { background: #f8f9fc; border: 1px solid #e4e8f1;"
-        "border-radius: 12px; }"
-        "QListWidget { background: #f8f9fc; border: 1px solid #e4e8f1; border-radius: 12px;"
-        "padding: 6px; }"
-        "QLabel#statusLabel { background: #ffffff; border: 1px solid #e2e6ef;"
-        "border-radius: 12px; padding: 12px 16px; color: #44516a; }"
-        "QLabel#statusLabel[error=\"true\"] { background: #fff5f5; border-color: #fecaca;"
-        "color: #b42318; }"
-        "QDialog { background: #f4f6fb; }"
-        "QDialog QLabel { color: #33415c; }");
+        "QWidget { color: #e6e1e9; font-family: 'Noto Sans', 'DejaVu Sans'; font-size: 13px; }"
+        "QWidget#appBackground { background: #121318; }"
+        "QWidget#pageContent { background: transparent; }"
+        "QScrollArea#pageScrollArea { background: transparent; border: none; }"
+        "QLabel#appTitle { font-size: 29px; font-weight: 750; color: #f2ecf4; }"
+        "QLabel#appSubtitle, QLabel#sectionSubtitle { color: #c9c3cf; font-size: 12px; }"
+        "QFrame#card { background: #1b1b22; border: 1px solid #35343d; border-radius: 22px; }"
+        "QFrame#configurationCard { background: #211d2b; border-color: #403650; }"
+        "QFrame#profilesCard { background: #1c2028; border-color: #343c48; }"
+        "QFrame#actionsCard { background: #242019; border-color: #49402f; }"
+        "QFrame#displayCard { background: #1a2028; border-color: #343e4a; }"
+        "QFrame#safetyCard { background: #241d25; border-color: #493743; }"
+        "QLabel#sectionTitle { color: #f2ecf4; font-size: 18px; font-weight: 700; }"
+        "QFrame#divider { color: #49454f; min-height: 1px; max-height: 1px; }"
+        "QLineEdit, QComboBox, QKeySequenceEdit { background: #25242c; color: #e6e1e9;"
+        "border: 1px solid #49454f; border-radius: 12px; padding: 8px 12px; min-height: 22px; }"
+        "QLineEdit:hover, QComboBox:hover, QKeySequenceEdit:hover { border-color: #938f99; }"
+        "QLineEdit:focus, QComboBox:focus, QKeySequenceEdit:focus { border: 2px solid #d0bcff; }"
+        "QComboBox::drop-down { border: none; width: 32px; }"
+        "QComboBox QAbstractItemView { background: #25242c; color: #e6e1e9;"
+        "selection-background-color: #4f378b; selection-color: #f2ecf4;"
+        "border: 1px solid #49454f; border-radius: 12px; padding: 6px; }"
+        "QPushButton { background: transparent; color: #d0bcff; border: none;"
+        "border-radius: 20px; padding: 9px 16px; min-height: 20px; font-weight: 650; }"
+        "QPushButton:hover { background: #302e37; }"
+        "QPushButton:pressed { background: #3a3546; }"
+        "QPushButton:disabled { color: #79747e; background: #25242c; }"
+        "QPushButton#primaryButton { background: #d0bcff; color: #381e72; }"
+        "QPushButton#primaryButton:hover { background: #dfd0ff; }"
+        "QPushButton#primaryButton:pressed { background: #bca4f2; }"
+        "QPushButton#secondaryButton { background: #332d41; color: #eaddff; }"
+        "QPushButton#secondaryButton:hover { background: #40384f; }"
+        "QPushButton#dangerButton { background: #690005; color: #ffdad6; }"
+        "QPushButton#dangerButton:hover { background: #850b12; }"
+        "QCheckBox { spacing: 10px; color: #e6e1e9; font-weight: 550; }"
+        "QCheckBox::indicator { width: 18px; height: 18px; border: 2px solid #938f99;"
+        "border-radius: 6px; background: #25242c; }"
+        "QCheckBox::indicator:hover { border-color: #d0bcff; }"
+        "QCheckBox::indicator:checked { background: #d0bcff; border-color: #d0bcff; }"
+        "QCheckBox::indicator:disabled { background: #25242c; border-color: #49454f; }"
+        "QGraphicsView#displayCanvas { background: #15171c; border: 1px solid #343e4a;"
+        "border-radius: 18px; }"
+        "QListWidget { background: #15171c; border: 1px solid #343e4a;"
+        "border-radius: 18px; padding: 8px; }"
+        "QListWidget::item { border-radius: 10px; padding: 8px; }"
+        "QListWidget::item:selected { background: #343e4a; color: #e6e1e9; }"
+        "QLabel#statusLabel { background: #332d41; border: 1px solid #4f378b; border-radius: 20px;"
+        "padding: 13px 18px; color: #eaddff; font-weight: 600; }"
+        "QLabel#statusLabel[error=\"true\"] { background: #690005; border-color: #93000a; color: #ffdad6; }"
+        "QDialog { background: #121318; }"
+        "QDialog QLabel { color: #e6e1e9; }"
+        "QPlainTextEdit { background: #1b1b22; border: 1px solid #35343d; border-radius: 16px;"
+        "padding: 12px; color: #e6e1e9; selection-background-color: #4f378b; }"
+        "QMenu { background: #1b1b22; border: 1px solid #35343d; border-radius: 16px; padding: 8px; }"
+        "QMenu::item { padding: 9px 28px 9px 14px; border-radius: 9px; }"
+        "QMenu::item:selected { background: #332d41; color: #eaddff; }"
+        "QScrollBar:vertical { background: #121318; width: 12px; margin: 4px; }"
+        "QScrollBar::handle:vertical { background: #49454f; border-radius: 5px; min-height: 30px; }"
+        "QScrollBar::handle:vertical:hover { background: #79747e; }"
+        "QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }"
+        "QToolTip { background: #302d35; color: #f2ecf4; border: 1px solid #49454f;"
+        "border-radius: 8px; padding: 7px 10px; }");
 
     modeTimer_ = new QTimer(this);
     modeTimer_->setInterval(750);
@@ -523,6 +614,26 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     connect(settingsAction, &QAction::triggered, this, &MainWindow::showSettings);
     connect(quitAction, &QAction::triggered, qApp, &QCoreApplication::quit);
     connect(saveProfileButton, &QPushButton::clicked, this, &MainWindow::saveProfile);
+    connect(assignProfileButton_, &QPushButton::clicked, this, [this] {
+        const QString output = selectedOutputName();
+        if (!output.startsWith("Virtual-Phantom-")) {
+            setStatus("Select a Phantom-managed virtual display to assign a profile.", true);
+            return;
+        }
+        const QString profile = displayProfileBox_->currentData().toString();
+        QSettings settings;
+        const QString key = persistentSettingsPrefix(output) + "profile";
+        if (profile.isEmpty()) settings.remove(key);
+        else settings.setValue(key, profile);
+        settings.sync();
+        if (settings.status() != QSettings::NoError) {
+            setStatus("Could not save the display's assigned profile.", true);
+            return;
+        }
+        setStatus(profile.isEmpty()
+                      ? "Removed the profile assignment from " + output + "."
+                      : "Assigned profile " + profile + " to " + output + ".");
+    });
     connect(startProfileButton, &QPushButton::clicked, this, [this] {
         startProfile(profileBox_->currentText().trimmed());
     });
@@ -698,6 +809,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
         const QString selected = selectedOutputName();
         if (!selected.isEmpty()) setStatus("Selected " + selected + ".");
         updatePersistenceToggle();
+        updateDisplayProfileControl();
         updateTrayActions();
     });
     connect(modeTimer_, &QTimer::timeout, this, [this] {
@@ -712,6 +824,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
                 modeTimer_->stop();
                 setStatus("Display created, but the requested mode could not be selected: " + error, true);
                 notifyUser("Virtual display setup failed", error, true);
+                refreshProfiles();
                 refreshOutputs();
                 return;
             }
@@ -783,6 +896,7 @@ void MainWindow::refreshProfiles()
     }
     if (profileBox_->count() > 0) loadProfile(profileBox_->currentText());
     updateProfileTrayMenu();
+    updateDisplayProfileControl();
 }
 
 void MainWindow::saveProfile()
@@ -877,6 +991,13 @@ void MainWindow::deleteProfile()
     if (settings.value("profiles/lastUsed").toString() == profile) {
         settings.remove("profiles/lastUsed");
     }
+    settings.beginGroup("displays");
+    const QStringList displayGroups = settings.childGroups();
+    settings.endGroup();
+    for (const QString &output : displayGroups) {
+        const QString assignmentKey = persistentSettingsPrefix(output) + "profile";
+        if (settings.value(assignmentKey).toString() == profile) settings.remove(assignmentKey);
+    }
     settings.sync();
     refreshProfiles();
     setStatus("Deleted profile " + profile + ".");
@@ -947,11 +1068,10 @@ void MainWindow::startDisplay()
     const QString displayName = "Phantom-" + name;
     pendingOutput_ = "Virtual-" + displayName;
     pendingUnit_ = "phantom-vdisplay-" + displayName;
-    for (int i = 0; i < outputsList_->count(); ++i) {
-        if (outputsList_->item(i)->text().contains(pendingOutput_)) {
-            setStatus("A virtual output with that name already exists. Choose another name or stop the existing display.", true);
-            return;
-        }
+    QString conflictError;
+    if (hasDisplayConflict(pendingOutput_, &conflictError)) {
+        setStatus(conflictError, true);
+        return;
     }
     pendingWidth_ = resolution.captured(1).toInt();
     pendingHeight_ = resolution.captured(2).toInt();
@@ -1025,7 +1145,7 @@ void MainWindow::stopDisplay()
         notifyUser("Virtual display could not be stopped", error, true);
         return;
     }
-    if (!stopDisplayUnit(output, &error)) {
+    if (!persistent && !stopDisplayUnit(output, &error)) {
         setStatus(error, true);
         notifyUser("Virtual display could not be stopped", error, true);
         return;
@@ -1051,6 +1171,65 @@ bool MainWindow::stopDisplayUnit(const QString &output, QString *error)
         return false;
     }
     return true;
+}
+
+bool MainWindow::hasDisplayConflict(const QString &output, QString *error) const
+{
+    QProcess outputsProcess;
+    outputsProcess.start("kscreen-doctor", {"-j"});
+    if (!outputsProcess.waitForStarted(1500) || !outputsProcess.waitForFinished(4000) ||
+        outputsProcess.exitCode() != 0) {
+        outputsProcess.kill();
+        if (error) *error = "Could not verify the current outputs before creating a display.";
+        return true;
+    }
+
+    const QJsonDocument document = QJsonDocument::fromJson(outputsProcess.readAllStandardOutput());
+    if (!document.isObject() || !document.object().value("outputs").isArray()) {
+        if (error) *error = "KScreen returned an invalid output list; Phantom cannot safely check for duplicate names.";
+        return true;
+    }
+    for (const QJsonValue &value : document.object().value("outputs").toArray()) {
+        if (value.toObject().value("name").toString() == output) {
+            if (error) *error = "An output named " + output + " already exists. Choose another name or stop the existing display.";
+            return true;
+        }
+    }
+
+    QSettings settings;
+    if (settings.value(persistentSettingsPrefix(output) + "persistent", false).toBool()) {
+        if (error) *error = output + " already has a persistent display service configured.";
+        return true;
+    }
+
+    if (QStandardPaths::findExecutable("systemctl").isEmpty()) {
+        if (error) *error = "systemctl is unavailable, so Phantom cannot check for an existing display service.";
+        return true;
+    }
+    const QString unit = "phantom-vdisplay-" + output.mid(QString("Virtual-").size()) + ".service";
+    QProcess serviceProcess;
+    serviceProcess.start("systemctl", {"--user", "is-active", unit});
+    if (!serviceProcess.waitForStarted(1500) || !serviceProcess.waitForFinished(4000)) {
+        serviceProcess.kill();
+        if (error) *error = "Could not verify whether a Phantom display service with that name is already running.";
+        return true;
+    }
+    const QString serviceState = QString::fromLocal8Bit(serviceProcess.readAllStandardOutput()).trimmed();
+    if (serviceState == "active" || serviceState == "activating" ||
+        serviceState == "deactivating" || serviceState == "failed") {
+        if (error) *error = "A Phantom service for " + output + " already exists. Stop or inspect it before reusing this name.";
+        return true;
+    }
+    if (serviceState != "inactive" && serviceState != "unknown") {
+        if (error) {
+            const QString details = QString::fromLocal8Bit(serviceProcess.readAllStandardError()).trimmed();
+            *error = details.isEmpty()
+                ? "Phantom could not determine whether the display service name is already in use."
+                : "Could not verify the display service: " + details;
+        }
+        return true;
+    }
+    return false;
 }
 
 bool MainWindow::runKScreenDoctor(const QStringList &arguments, QString *error)
@@ -1426,6 +1605,27 @@ void MainWindow::updatePersistenceToggle()
     startOnLogin_->blockSignals(false);
 }
 
+void MainWindow::updateDisplayProfileControl()
+{
+    const QString output = selectedOutputName();
+    const bool managed = output.startsWith("Virtual-Phantom-");
+    const QString assignedProfile = managed
+        ? QSettings().value(persistentSettingsPrefix(output) + "profile").toString()
+        : QString();
+
+    displayProfileBox_->blockSignals(true);
+    displayProfileBox_->clear();
+    displayProfileBox_->addItem("No profile", QString());
+    for (const QString &profile : profileNames()) displayProfileBox_->addItem(profile, profile);
+    const int assignedIndex = displayProfileBox_->findData(assignedProfile);
+    if (assignedIndex >= 0) displayProfileBox_->setCurrentIndex(assignedIndex);
+    else displayProfileBox_->setCurrentIndex(0);
+    displayProfileBox_->blockSignals(false);
+    displayProfileBox_->setEnabled(managed);
+    assignProfileButton_->setEnabled(managed);
+    assignProfileButton_->setText(assignedProfile.isEmpty() ? "Assign" : "Update");
+}
+
 void MainWindow::resetDisplays()
 {
     QString error;
@@ -1435,26 +1635,25 @@ void MainWindow::resetDisplays()
         return;
     }
 
-    QString output = selectedOutputName();
-    if (!output.startsWith("Virtual-Phantom-")) {
-        for (QGraphicsItem *item : displayScene_->items()) {
-            const QString name = item->data(0).toString();
-            if (name.startsWith("Virtual-Phantom-")) {
-                output = name;
-                break;
-            }
-        }
-    }
+    const QString output = selectedOutputName();
     if (output.startsWith("Virtual-Phantom-")) {
-        if (!stopDisplayUnit(output, &error)) {
+        QSettings settings;
+        const bool persistent = settings.value(persistentSettingsPrefix(output) + "persistent", false).toBool();
+        if (persistent && !removePersistentOutput(output, &error)) {
+            setStatus("Restored physical displays, but could not disable startup for " + output + ": " + error, true);
+            return;
+        }
+        if (!persistent && !stopDisplayUnit(output, &error)) {
             setStatus(error, true);
             notifyUser("Virtual display could not be stopped", error, true);
             return;
         }
+        settings.remove(persistentSettingsPrefix(output));
+        settings.sync();
         setStatus("Restored physical displays and disabled " + output + ".");
         notifyUser("Virtual display deleted", output + " has been stopped.");
     } else {
-        setStatus("Restored physical displays.");
+        setStatus("Restored physical displays. Select a Phantom display to stop it as well.");
     }
     refreshOutputs();
 }
@@ -1842,6 +2041,7 @@ void MainWindow::confirmCreatedDisplay()
 
 void MainWindow::refreshOutputs()
 {
+    const QString previouslySelectedOutput = selectedOutputName();
     if (!isPlasmaSession()) {
         displayMap_->hide();
         outputsList_->show();
@@ -1894,6 +2094,7 @@ void MainWindow::refreshOutputs()
 
             QString entry = QString("Output: %1 %2")
                                 .arg(output.value("id").toVariant().toString(), name);
+            entry += "  " + outputCategory(name);
             if (screen.enabled) entry += "  enabled";
             if (output.value("connected").toBool()) entry += "  connected";
 
@@ -1954,9 +2155,14 @@ void MainWindow::refreshOutputs()
             if (!screen.enabled || !screen.connected || screen.width <= 0 || screen.height <= 0) continue;
             const qreal width = screen.width * scale;
             const qreal height = screen.height * scale;
-            auto *tile = new MonitorTile(QRectF(0, 0, width, height), screen.name, screen.mode, true);
+            QString details = outputCategory(screen.name) + " · " + screen.mode;
+            const QString assignedProfile = QSettings().value(
+                persistentSettingsPrefix(screen.name) + "profile").toString();
+            if (!assignedProfile.isEmpty()) details += " · " + assignedProfile;
+            auto *tile = new MonitorTile(QRectF(0, 0, width, height), screen.name, details, true);
             tile->setPos((screen.x - minX) * scale, (screen.y - minY) * scale);
             displayScene_->addItem(tile);
+            if (screen.name == previouslySelectedOutput) tile->setSelected(true);
         }
         qreal sceneHeight = (maxY - minY) * scale;
         qreal disabledX = 0;
@@ -1966,10 +2172,15 @@ void MainWindow::refreshOutputs()
             if (screen.enabled || !screen.connected || screen.width <= 0 || screen.height <= 0) continue;
             const qreal tileWidth = screen.width * scale;
             const qreal tileHeight = screen.height * scale;
-            auto *tile = new MonitorTile(QRectF(0, 0, tileWidth, tileHeight), screen.name,
-                                         screen.mode.isEmpty() ? "Disabled" : screen.mode + " · disabled", false);
+            QString details = outputCategory(screen.name) + " · " +
+                              (screen.mode.isEmpty() ? QString("Disabled") : screen.mode + " · disabled");
+            const QString assignedProfile = QSettings().value(
+                persistentSettingsPrefix(screen.name) + "profile").toString();
+            if (!assignedProfile.isEmpty()) details += " · " + assignedProfile;
+            auto *tile = new MonitorTile(QRectF(0, 0, tileWidth, tileHeight), screen.name, details, false);
             tile->setPos(disabledX, disabledY);
             displayScene_->addItem(tile);
+            if (screen.name == previouslySelectedOutput) tile->setSelected(true);
             disabledX += tileWidth + 16;
             disabledHeight = qMax(disabledHeight, tileHeight);
         }
@@ -1983,10 +2194,15 @@ void MainWindow::refreshOutputs()
             if (!screen.connected || screen.width <= 0 || screen.height <= 0) continue;
             const qreal tileWidth = screen.width * scale;
             const qreal tileHeight = screen.height * scale;
-            auto *tile = new MonitorTile(QRectF(0, 0, tileWidth, tileHeight), screen.name,
-                                         screen.mode.isEmpty() ? "Disabled" : screen.mode + " · disabled", false);
+            QString details = outputCategory(screen.name) + " · " +
+                              (screen.mode.isEmpty() ? QString("Disabled") : screen.mode + " · disabled");
+            const QString assignedProfile = QSettings().value(
+                persistentSettingsPrefix(screen.name) + "profile").toString();
+            if (!assignedProfile.isEmpty()) details += " · " + assignedProfile;
+            auto *tile = new MonitorTile(QRectF(0, 0, tileWidth, tileHeight), screen.name, details, false);
             tile->setPos(disabledX, 0);
             displayScene_->addItem(tile);
+            if (screen.name == previouslySelectedOutput) tile->setSelected(true);
             disabledX += tileWidth + 16;
             disabledHeight = qMax(disabledHeight, tileHeight);
         }
@@ -1994,6 +2210,7 @@ void MainWindow::refreshOutputs()
     }
     if (outputsList_->count() == 0) outputsList_->addItem("No outputs found");
     updatePersistenceToggle();
+    updateDisplayProfileControl();
     updateTrayActions();
 }
 

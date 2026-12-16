@@ -510,6 +510,8 @@ CMakeFiles/phantom.dir/src/mainwindow.cpp.o: \
  /run/host/usr/include/qt6/QtDBus/qdbusargument.h \
  /run/host/usr/include/qt6/QtDBus/QDBusMessage \
  /run/host/usr/include/qt6/QtDBus/QDBusReply \
+ /run/host/usr/include/qt6/QtWidgets/QGraphicsDropShadowEffect \
+ /run/host/usr/include/qt6/QtWidgets/qgraphicseffect.h \
  /run/host/usr/include/qt6/QtGui/QFontMetrics \
  /run/host/usr/include/qt6/QtWidgets/QFormLayout \
  /run/host/usr/include/qt6/QtWidgets/qformlayout.h \
@@ -600,6 +602,7 @@ CMakeFiles/phantom.dir/src/mainwindow.cpp.o: \
  /run/host/usr/include/qt6/QtWidgets/QPushButton \
  /run/host/usr/include/qt6/QtWidgets/qpushbutton.h \
  /run/host/usr/include/qt6/QtGui/QPainter \
+ /run/host/usr/include/qt6/QtGui/QPalette \
  /run/host/usr/include/qt6/QtWidgets/QPlainTextEdit \
  /run/host/usr/include/qt6/QtWidgets/qplaintextedit.h \
  /run/host/usr/include/qt6/QtWidgets/qtextedit.h \
@@ -611,6 +614,7 @@ CMakeFiles/phantom.dir/src/mainwindow.cpp.o: \
  /run/host/usr/include/qt6/QtWidgets/QStyle \
  /run/host/usr/include/qt6/QtWidgets/QStyleOptionGraphicsItem \
  /run/host/usr/include/qt6/QtCore/QRegularExpression \
+ /run/host/usr/include/qt6/QtWidgets/QScrollArea \
  /run/host/usr/include/qt6/QtGui/QSessionManager \
  /run/host/usr/include/qt6/QtGui/qsessionmanager.h \
  /run/host/usr/include/qt6/QtCore/QSettings \

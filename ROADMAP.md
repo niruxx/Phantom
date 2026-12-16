@@ -62,10 +62,10 @@ Windows-style virtual-display service for KDE Plasma.
 
 ## 9. Multiple virtual displays
 
-- Manage several named virtual outputs concurrently.
-- Assign profiles and stop individual displays independently.
-- Prevent duplicate names and conflicting output configurations.
-- Provide a clear overview of managed and unrelated displays.
+- [x] Manage several named virtual outputs concurrently.
+- [x] Associate saved profiles with individual displays and stop the selected display independently.
+- [x] Check KScreen outputs, saved persistent configurations, and user-service state before reusing a display name.
+- [x] Label Phantom-managed, other virtual, and physical outputs in the display overview.
 
 ## 10. Crash-safe state
 

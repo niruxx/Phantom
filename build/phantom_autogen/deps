@@ -307,6 +307,7 @@ phantom_autogen/timestamp: \
 	/run/host/usr/include/qt6/QtGui/QFontMetrics \
 	/run/host/usr/include/qt6/QtGui/QKeySequence \
 	/run/host/usr/include/qt6/QtGui/QPainter \
+	/run/host/usr/include/qt6/QtGui/QPalette \
 	/run/host/usr/include/qt6/QtGui/QSessionManager \
 	/run/host/usr/include/qt6/QtGui/QTransform \
 	/run/host/usr/include/qt6/QtGui/qabstracttextdocumentlayout.h \
@@ -368,6 +369,7 @@ phantom_autogen/timestamp: \
 	/run/host/usr/include/qt6/QtWidgets/QDialogButtonBox \
 	/run/host/usr/include/qt6/QtWidgets/QFormLayout \
 	/run/host/usr/include/qt6/QtWidgets/QFrame \
+	/run/host/usr/include/qt6/QtWidgets/QGraphicsDropShadowEffect \
 	/run/host/usr/include/qt6/QtWidgets/QGraphicsRectItem \
 	/run/host/usr/include/qt6/QtWidgets/QGraphicsScene \
 	/run/host/usr/include/qt6/QtWidgets/QGraphicsView \
@@ -382,6 +384,7 @@ phantom_autogen/timestamp: \
 	/run/host/usr/include/qt6/QtWidgets/QMessageBox \
 	/run/host/usr/include/qt6/QtWidgets/QPlainTextEdit \
 	/run/host/usr/include/qt6/QtWidgets/QPushButton \
+	/run/host/usr/include/qt6/QtWidgets/QScrollArea \
 	/run/host/usr/include/qt6/QtWidgets/QSpinBox \
 	/run/host/usr/include/qt6/QtWidgets/QStyle \
 	/run/host/usr/include/qt6/QtWidgets/QStyleOptionGraphicsItem \
@@ -402,6 +405,7 @@ phantom_autogen/timestamp: \
 	/run/host/usr/include/qt6/QtWidgets/qdialogbuttonbox.h \
 	/run/host/usr/include/qt6/QtWidgets/qformlayout.h \
 	/run/host/usr/include/qt6/QtWidgets/qframe.h \
+	/run/host/usr/include/qt6/QtWidgets/qgraphicseffect.h \
 	/run/host/usr/include/qt6/QtWidgets/qgraphicsitem.h \
 	/run/host/usr/include/qt6/QtWidgets/qgraphicsscene.h \
 	/run/host/usr/include/qt6/QtWidgets/qgraphicsview.h \

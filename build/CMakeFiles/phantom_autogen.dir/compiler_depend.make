@@ -5,6 +5,7 @@ phantom_autogen/timestamp: /home/niruxxdaboi/Documents/GitHub/Phantom/CMakeLists
   CMakeFiles/4.4.5/CMakeCXXCompiler.cmake \
   CMakeFiles/4.4.5/CMakeSystem.cmake \
   phantom_autogen/moc_predefs.h \
+  /home/niruxxdaboi/Documents/GitHub/Phantom/packaging/systemd/phantom-vdisplay.service.in \
   /home/niruxxdaboi/Documents/GitHub/Phantom/src/main.cpp \
   /home/niruxxdaboi/Documents/GitHub/Phantom/src/mainwindow.cpp \
   /home/niruxxdaboi/Documents/GitHub/Phantom/src/mainwindow.h \
@@ -308,6 +309,7 @@ phantom_autogen/timestamp: /home/niruxxdaboi/Documents/GitHub/Phantom/CMakeLists
   /run/host/usr/include/qt6/QtGui/QFontMetrics \
   /run/host/usr/include/qt6/QtGui/QKeySequence \
   /run/host/usr/include/qt6/QtGui/QPainter \
+  /run/host/usr/include/qt6/QtGui/QPalette \
   /run/host/usr/include/qt6/QtGui/QSessionManager \
   /run/host/usr/include/qt6/QtGui/QTransform \
   /run/host/usr/include/qt6/QtGui/qabstracttextdocumentlayout.h \
@@ -369,6 +371,7 @@ phantom_autogen/timestamp: /home/niruxxdaboi/Documents/GitHub/Phantom/CMakeLists
   /run/host/usr/include/qt6/QtWidgets/QDialogButtonBox \
   /run/host/usr/include/qt6/QtWidgets/QFormLayout \
   /run/host/usr/include/qt6/QtWidgets/QFrame \
+  /run/host/usr/include/qt6/QtWidgets/QGraphicsDropShadowEffect \
   /run/host/usr/include/qt6/QtWidgets/QGraphicsRectItem \
   /run/host/usr/include/qt6/QtWidgets/QGraphicsScene \
   /run/host/usr/include/qt6/QtWidgets/QGraphicsView \
@@ -383,6 +386,7 @@ phantom_autogen/timestamp: /home/niruxxdaboi/Documents/GitHub/Phantom/CMakeLists
   /run/host/usr/include/qt6/QtWidgets/QMessageBox \
   /run/host/usr/include/qt6/QtWidgets/QPlainTextEdit \
   /run/host/usr/include/qt6/QtWidgets/QPushButton \
+  /run/host/usr/include/qt6/QtWidgets/QScrollArea \
   /run/host/usr/include/qt6/QtWidgets/QSpinBox \
   /run/host/usr/include/qt6/QtWidgets/QStyle \
   /run/host/usr/include/qt6/QtWidgets/QStyleOptionGraphicsItem \
@@ -403,6 +407,7 @@ phantom_autogen/timestamp: /home/niruxxdaboi/Documents/GitHub/Phantom/CMakeLists
   /run/host/usr/include/qt6/QtWidgets/qdialogbuttonbox.h \
   /run/host/usr/include/qt6/QtWidgets/qformlayout.h \
   /run/host/usr/include/qt6/QtWidgets/qframe.h \
+  /run/host/usr/include/qt6/QtWidgets/qgraphicseffect.h \
   /run/host/usr/include/qt6/QtWidgets/qgraphicsitem.h \
   /run/host/usr/include/qt6/QtWidgets/qgraphicsscene.h \
   /run/host/usr/include/qt6/QtWidgets/qgraphicsview.h \
@@ -505,6 +510,7 @@ phantom_autogen/timestamp: /home/niruxxdaboi/Documents/GitHub/Phantom/CMakeLists
   /run/host/usr/lib64/cmake/Qt6Core/Qt6CoreConfigExtras.cmake \
   /run/host/usr/lib64/cmake/Qt6Core/Qt6CoreConfigVersion.cmake \
   /run/host/usr/lib64/cmake/Qt6Core/Qt6CoreConfigVersionImpl.cmake \
+  /run/host/usr/lib64/cmake/Qt6Core/Qt6CoreConfigureFileTemplate.in \
   /run/host/usr/lib64/cmake/Qt6Core/Qt6CoreDependencies.cmake \
   /run/host/usr/lib64/cmake/Qt6Core/Qt6CoreMacros.cmake \
   /run/host/usr/lib64/cmake/Qt6Core/Qt6CoreTargets-relwithdebinfo.cmake \
@@ -1635,6 +1641,18 @@ phantom_autogen/timestamp: /home/niruxxdaboi/Documents/GitHub/Phantom/CMakeLists
 
 /run/host/usr/lib64/cmake/Qt6Gui/Qt6DrmEglServerBufferPluginAdditionalTargetInfo.cmake:
 
+/run/host/usr/lib64/cmake/Qt6Gui/Qt6DmaBufServerBufferPluginConfig.cmake:
+
+/run/host/usr/lib64/cmake/Qt6Gui/Qt6QICNSPluginConfig.cmake:
+
+/run/host/usr/lib64/cmake/Qt6Gui/Qt6DmaBufServerBufferPluginAdditionalTargetInfo.cmake:
+
+/run/host/usr/lib64/cmake/Qt6DBusTools/Qt6DBusToolsVersionlessTargets.cmake:
+
+/run/host/usr/lib64/cmake/Qt6DBusTools/Qt6DBusToolsTargetsPrecheck.cmake:
+
+/run/host/usr/lib64/cmake/Qt6DBusTools/Qt6DBusToolsTargets.cmake:
+
 /run/host/usr/include/qt6/QtCore/qtconfiginclude.h:
 
 /usr/include/c++/16.2.0/unordered_map:
@@ -1755,8 +1773,6 @@ CMakeFiles/4.4.5/CMakeSystem.cmake:
 
 /run/host/usr/include/qt6/QtCore/qxptype_traits.h:
 
-/run/host/usr/lib64/cmake/Qt6DBusTools/Qt6DBusToolsVersionlessTargets.cmake:
-
 /run/host/usr/include/qt6/QtCore/qlocale.h:
 
 /run/host/usr/include/bits/stdlib-float.h:
@@ -1810,8 +1826,6 @@ CMakeFiles/4.4.5/CMakeSystem.cmake:
 /run/host/usr/include/qt6/QtCore/qfiledevice.h:
 
 /run/host/usr/include/qt6/QtCore/qrefcount.h:
-
-/run/host/usr/lib64/cmake/Qt6Gui/Qt6DmaBufServerBufferPluginConfig.cmake:
 
 /usr/include/c++/16.2.0/bits/refwrap.h:
 
@@ -1874,10 +1888,6 @@ phantom_autogen/moc_predefs.h:
 /run/host/usr/include/qt6/QtCore/qatomic.h:
 
 /run/host/usr/include/bits/select.h:
-
-/run/host/usr/lib64/cmake/Qt6Gui/Qt6QVncIntegrationPluginTargetsPrecheck.cmake:
-
-/run/host/usr/include/qt6/QtWidgets/qdialog.h:
 
 /run/host/usr/include/qt6/QtCore/qcompare.h:
 
@@ -1993,13 +2003,11 @@ phantom_autogen/moc_predefs.h:
 
 /run/host/usr/include/qt6/QtCore/q20utility.h:
 
-/usr/include/c++/16.2.0/tr1/gamma.tcc:
+/run/host/usr/include/qt6/QtCore/q20type_traits.h:
 
-/usr/include/c++/16.2.0/debug/debug.h:
+/run/host/usr/include/bits/endianness.h:
 
-/run/host/usr/include/bits/wordsize.h:
-
-/run/host/usr/include/bits/xopen_lim.h:
+/run/host/usr/include/qt6/QtCore/qnativeinterface.h:
 
 /run/host/usr/include/bits/types/FILE.h:
 
@@ -2028,6 +2036,8 @@ phantom_autogen/moc_predefs.h:
 /run/host/usr/include/bits/types/struct_itimerspec.h:
 
 /run/host/usr/include/qt6/QtCore/QSettings:
+
+/run/host/usr/include/qt6/QtWidgets/QScrollArea:
 
 /usr/share/cmake-4.4/Modules/Internal/CMakeCXXLinkerInformation.cmake:
 
@@ -2085,9 +2095,13 @@ phantom_autogen/moc_predefs.h:
 
 /run/host/usr/include/bits/timex.h:
 
-/run/host/usr/lib64/cmake/Qt6Gui/Qt6QPdfPluginTargets.cmake:
+/run/host/usr/include/asm/errno.h:
 
-/run/host/usr/include/asm-generic/posix_types.h:
+/run/host/usr/lib64/cmake/Qt6Gui/Qt6VulkanServerBufferPluginTargets-relwithdebinfo.cmake:
+
+/run/host/usr/include/bits/types/struct___jmp_buf_tag.h:
+
+/run/host/usr/include/bits/sched.h:
 
 /usr/include/c++/16.2.0/atomic:
 
@@ -2119,6 +2133,16 @@ phantom_autogen/moc_predefs.h:
 
 /run/host/usr/include/bits/time.h:
 
+/usr/include/c++/16.2.0/tr1/gamma.tcc:
+
+/usr/include/c++/16.2.0/debug/debug.h:
+
+/run/host/usr/include/bits/wordsize.h:
+
+/run/host/usr/include/bits/xopen_lim.h:
+
+/run/host/usr/include/qt6/QtGui/QPalette:
+
 /run/host/usr/lib64/cmake/Qt6Gui/Qt6QEvdevTouchScreenPluginTargets-relwithdebinfo.cmake:
 
 /run/host/usr/include/qt6/QtCore/qstringconverter_base.h:
@@ -2137,25 +2161,55 @@ phantom_autogen/moc_predefs.h:
 
 /run/host/usr/include/bits/stdint-uintn.h:
 
-/run/host/usr/include/asm/errno.h:
-
-/run/host/usr/lib64/cmake/Qt6Gui/Qt6VulkanServerBufferPluginTargets-relwithdebinfo.cmake:
-
-/run/host/usr/include/bits/types/struct___jmp_buf_tag.h:
-
-/run/host/usr/include/bits/sched.h:
-
 /run/host/usr/include/qt6/QtCore/qjsonobject.h:
 
 /run/host/usr/include/bits/libc-header-start.h:
 
-/run/host/usr/lib64/cmake/Qt6Gui/Qt6QICNSPluginConfig.cmake:
-
-/run/host/usr/lib64/cmake/Qt6Gui/Qt6DmaBufServerBufferPluginAdditionalTargetInfo.cmake:
-
 /usr/include/c++/16.2.0/bits/stl_pair.h:
 
 /run/host/usr/include/qt6/QtCore/qexceptionhandling.h:
+
+/run/host/usr/include/asm-generic/types.h:
+
+/run/host/usr/include/qt6/QtCore/qstandardpaths.h:
+
+/run/host/usr/include/qt6/QtCore/qfunctionaltools_impl.h:
+
+/run/host/usr/include/qt6/QtGui/qbitmap.h:
+
+/run/host/usr/include/qt6/QtGui/qeventpoint.h:
+
+/run/host/usr/lib64/cmake/Qt6GuiTools/Qt6GuiToolsAdditionalTargetInfo.cmake:
+
+/run/host/usr/lib64/cmake/Qt6/QtPublicTestHelpers.cmake:
+
+/run/host/usr/include/asm-generic/bitsperlong.h:
+
+/run/host/usr/include/bits/stdint-intn.h:
+
+/run/host/usr/include/qt6/QtGui/qrgb.h:
+
+/run/host/usr/include/qt6/QtCore/qobject.h:
+
+/run/host/usr/include/bits/timesize.h:
+
+/run/host/usr/include/qt6/QtCore/qsystemdetection.h:
+
+/run/host/usr/include/qt6/QtCore/qminmax.h:
+
+/run/host/usr/lib64/cmake/Qt6Gui/Qt6QTiffPluginConfig.cmake:
+
+/run/host/usr/lib64/cmake/Qt6/QtPublicSbomCommonGenerationHelpers.cmake:
+
+/run/host/usr/include/qt6/QtCore/qstringtokenizer.h:
+
+/usr/include/c++/16.2.0/tr1/exp_integral.tcc:
+
+/run/host/usr/include/bits/floatn-common.h:
+
+/run/host/usr/lib64/cmake/Qt6Gui/Qt6QICOPluginConfig.cmake:
+
+/run/host/usr/include/stdc-predef.h:
 
 /run/host/usr/include/bits/struct_rwlock.h:
 
@@ -2191,47 +2245,9 @@ CMakeFiles/4.4.5/CMakeCXXCompiler.cmake:
 
 /run/host/usr/include/qt6/QtCore/QCoreApplication:
 
-/run/host/usr/include/asm-generic/types.h:
+/run/host/usr/lib64/cmake/Qt6Gui/Qt6QPdfPluginTargets.cmake:
 
-/run/host/usr/include/qt6/QtCore/qstandardpaths.h:
-
-/run/host/usr/include/qt6/QtCore/qfunctionaltools_impl.h:
-
-/run/host/usr/include/qt6/QtGui/qbitmap.h:
-
-/run/host/usr/include/qt6/QtGui/qeventpoint.h:
-
-/run/host/usr/lib64/cmake/Qt6GuiTools/Qt6GuiToolsAdditionalTargetInfo.cmake:
-
-/run/host/usr/lib64/cmake/Qt6/QtPublicTestHelpers.cmake:
-
-/run/host/usr/include/asm-generic/bitsperlong.h:
-
-/run/host/usr/include/bits/stdint-intn.h:
-
-/run/host/usr/include/qt6/QtGui/qrgb.h:
-
-/run/host/usr/include/qt6/QtCore/qtcore-config.h:
-
-/run/host/usr/include/bits/types.h:
-
-/run/host/usr/include/qt6/QtCore/qsystemdetection.h:
-
-/run/host/usr/include/qt6/QtCore/qminmax.h:
-
-/run/host/usr/lib64/cmake/Qt6Gui/Qt6QTiffPluginConfig.cmake:
-
-/run/host/usr/lib64/cmake/Qt6/QtPublicSbomCommonGenerationHelpers.cmake:
-
-/run/host/usr/include/qt6/QtCore/qstringtokenizer.h:
-
-/usr/include/c++/16.2.0/tr1/exp_integral.tcc:
-
-/run/host/usr/include/bits/floatn-common.h:
-
-/run/host/usr/lib64/cmake/Qt6Gui/Qt6QICOPluginConfig.cmake:
-
-/run/host/usr/include/stdc-predef.h:
+/run/host/usr/include/asm-generic/posix_types.h:
 
 /run/host/usr/include/bits/types/__FILE.h:
 
@@ -2250,10 +2266,6 @@ CMakeFiles/4.4.5/CMakeCXXCompiler.cmake:
 /run/host/usr/include/qt6/QtCore/qtresource.h:
 
 /run/host/usr/include/bits/errno.h:
-
-/run/host/usr/include/qt6/QtCore/qobject.h:
-
-/run/host/usr/include/bits/timesize.h:
 
 /usr/share/cmake-4.4/Modules/Compiler/CMakeCommonCompilerMacros.cmake:
 
@@ -2347,12 +2359,6 @@ CMakeFiles/4.4.5/CMakeCXXCompiler.cmake:
 
 /run/host/usr/include/pthread.h:
 
-/run/host/usr/include/bits/endianness.h:
-
-/run/host/usr/include/qt6/QtCore/qnativeinterface.h:
-
-/run/host/usr/include/qt6/QtCore/q20type_traits.h:
-
 /run/host/usr/lib64/cmake/Qt6DBus/Qt6DBusVersionlessAliasTargets.cmake:
 
 /run/host/usr/include/qt6/QtCore/qlist.h:
@@ -2440,6 +2446,12 @@ CMakeFiles/4.4.5/CMakeCXXCompiler.cmake:
 /run/host/usr/include/qt6/QtGui/qregion.h:
 
 /run/host/usr/include/qt6/QtCore/q23utility.h:
+
+/usr/include/c++/16.2.0/bits/allocated_ptr.h:
+
+/run/host/usr/lib64/cmake/Qt6Gui/Qt6DmaBufServerBufferPluginTargets-relwithdebinfo.cmake:
+
+/run/host/usr/include/qt6/QtCore/QRegularExpression:
 
 /usr/include/c++/16.2.0/cmath:
 
@@ -2548,6 +2560,16 @@ CMakeFiles/4.4.5/CMakeCXXCompiler.cmake:
 /run/host/usr/include/qt6/QtCore/q20memory.h:
 
 /run/host/usr/include/qt6/QtWidgets/qslider.h:
+
+/run/host/usr/include/bits/types.h:
+
+/run/host/usr/include/qt6/QtCore/qtcore-config.h:
+
+/run/host/usr/lib64/cmake/Qt6Gui/Qt6QVncIntegrationPluginTargetsPrecheck.cmake:
+
+/home/niruxxdaboi/Documents/GitHub/Phantom/packaging/systemd/phantom-vdisplay.service.in:
+
+/run/host/usr/include/qt6/QtWidgets/qdialog.h:
 
 /run/host/usr/include/qt6/QtCore/qtdeprecationdefinitions.h:
 
@@ -2759,6 +2781,8 @@ CMakeFiles/4.4.5/CMakeCXXCompiler.cmake:
 
 /run/host/usr/include/qt6/QtWidgets/QFrame:
 
+/run/host/usr/include/qt6/QtWidgets/QGraphicsDropShadowEffect:
+
 /run/host/usr/lib64/cmake/Qt6Gui/Qt6QWaylandFullScreenShellV1IntegrationPluginTargets.cmake:
 
 /run/host/usr/include/qt6/QtWidgets/QGraphicsRectItem:
@@ -2855,6 +2879,8 @@ CMakeFiles/4.4.5/CMakeCXXCompiler.cmake:
 
 /run/host/usr/include/qt6/QtWidgets/qframe.h:
 
+/run/host/usr/include/qt6/QtWidgets/qgraphicseffect.h:
+
 /run/host/usr/include/qt6/QtWidgets/qgraphicsview.h:
 
 /run/host/usr/lib64/cmake/Qt6Gui/Qt6DmaBufServerBufferPluginTargets.cmake:
@@ -2902,8 +2928,6 @@ CMakeFiles/4.4.5/CMakeCXXCompiler.cmake:
 /run/host/usr/include/qt6/QtWidgets/qstyleoption.h:
 
 /run/host/usr/include/qt6/QtWidgets/qsystemtrayicon.h:
-
-/run/host/usr/lib64/cmake/Qt6DBusTools/Qt6DBusToolsTargetsPrecheck.cmake:
 
 /run/host/usr/include/qt6/QtWidgets/qtabbar.h:
 
@@ -3051,6 +3075,8 @@ CMakeFiles/4.4.5/CMakeCXXCompiler.cmake:
 
 /run/host/usr/lib64/cmake/Qt6Core/Qt6CoreConfig.cmake:
 
+/run/host/usr/lib64/cmake/Qt6Core/Qt6CoreConfigureFileTemplate.in:
+
 /run/host/usr/lib64/cmake/Qt6Gui/Qt6QWaylandWlShellIntegrationPluginTargetsPrecheck.cmake:
 
 /run/host/usr/lib64/cmake/Qt6CoreTools/Qt6CoreToolsAdditionalTargetInfo.cmake:
@@ -3096,11 +3122,3 @@ CMakeFiles/4.4.5/CMakeCXXCompiler.cmake:
 /run/host/usr/lib64/cmake/Qt6Gui/Qt6QXdgDesktopPortalThemePluginAdditionalTargetInfo.cmake:
 
 /run/host/usr/lib64/cmake/Qt6DBusTools/Qt6DBusToolsTargets-relwithdebinfo.cmake:
-
-/run/host/usr/lib64/cmake/Qt6DBusTools/Qt6DBusToolsTargets.cmake:
-
-/usr/include/c++/16.2.0/bits/allocated_ptr.h:
-
-/run/host/usr/include/qt6/QtCore/QRegularExpression:
-
-/run/host/usr/lib64/cmake/Qt6Gui/Qt6DmaBufServerBufferPluginTargets-relwithdebinfo.cmake:

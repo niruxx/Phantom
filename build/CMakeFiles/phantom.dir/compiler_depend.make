@@ -828,6 +828,7 @@ CMakeFiles/phantom.dir/src/mainwindow.cpp.o: /home/niruxxdaboi/Documents/GitHub/
   /run/host/usr/include/qt6/QtGui/QFontMetrics \
   /run/host/usr/include/qt6/QtGui/QKeySequence \
   /run/host/usr/include/qt6/QtGui/QPainter \
+  /run/host/usr/include/qt6/QtGui/QPalette \
   /run/host/usr/include/qt6/QtGui/QSessionManager \
   /run/host/usr/include/qt6/QtGui/QTransform \
   /run/host/usr/include/qt6/QtGui/qabstracttextdocumentlayout.h \
@@ -889,6 +890,7 @@ CMakeFiles/phantom.dir/src/mainwindow.cpp.o: /home/niruxxdaboi/Documents/GitHub/
   /run/host/usr/include/qt6/QtWidgets/QDialogButtonBox \
   /run/host/usr/include/qt6/QtWidgets/QFormLayout \
   /run/host/usr/include/qt6/QtWidgets/QFrame \
+  /run/host/usr/include/qt6/QtWidgets/QGraphicsDropShadowEffect \
   /run/host/usr/include/qt6/QtWidgets/QGraphicsRectItem \
   /run/host/usr/include/qt6/QtWidgets/QGraphicsScene \
   /run/host/usr/include/qt6/QtWidgets/QGraphicsView \
@@ -903,6 +905,7 @@ CMakeFiles/phantom.dir/src/mainwindow.cpp.o: /home/niruxxdaboi/Documents/GitHub/
   /run/host/usr/include/qt6/QtWidgets/QMessageBox \
   /run/host/usr/include/qt6/QtWidgets/QPlainTextEdit \
   /run/host/usr/include/qt6/QtWidgets/QPushButton \
+  /run/host/usr/include/qt6/QtWidgets/QScrollArea \
   /run/host/usr/include/qt6/QtWidgets/QSpinBox \
   /run/host/usr/include/qt6/QtWidgets/QStyle \
   /run/host/usr/include/qt6/QtWidgets/QStyleOptionGraphicsItem \
@@ -923,6 +926,7 @@ CMakeFiles/phantom.dir/src/mainwindow.cpp.o: /home/niruxxdaboi/Documents/GitHub/
   /run/host/usr/include/qt6/QtWidgets/qdialogbuttonbox.h \
   /run/host/usr/include/qt6/QtWidgets/qformlayout.h \
   /run/host/usr/include/qt6/QtWidgets/qframe.h \
+  /run/host/usr/include/qt6/QtWidgets/qgraphicseffect.h \
   /run/host/usr/include/qt6/QtWidgets/qgraphicsitem.h \
   /run/host/usr/include/qt6/QtWidgets/qgraphicsscene.h \
   /run/host/usr/include/qt6/QtWidgets/qgraphicsview.h \
@@ -1242,6 +1246,7 @@ phantom: /lib64/ld-linux-x86-64.so.2 \
   /usr/lib/x86_64-linux-gnu/libc_nonshared.a \
   /usr/lib/x86_64-linux-gnu/libm.so.6 \
   /usr/lib/x86_64-linux-gnu/libmvec.so.1 \
+  CMakeFiles/phantom.dir/build/.qt/rcc/qrc_phantom_systemd_template.cpp.o \
   CMakeFiles/phantom.dir/phantom_autogen/mocs_compilation.cpp.o \
   CMakeFiles/phantom.dir/src/main.cpp.o \
   CMakeFiles/phantom.dir/src/mainwindow.cpp.o
@@ -1381,6 +1386,8 @@ CMakeFiles/phantom.dir/src/main.cpp.o:
 
 /run/host/usr/include/qt6/QtWidgets/qgraphicsview.h:
 
+/run/host/usr/include/qt6/QtWidgets/qgraphicseffect.h:
+
 /run/host/usr/include/qt6/QtWidgets/qformlayout.h:
 
 /run/host/usr/include/qt6/QtWidgets/qcombobox.h:
@@ -1395,6 +1402,8 @@ CMakeFiles/phantom.dir/src/main.cpp.o:
 
 /run/host/usr/include/qt6/QtWidgets/qabstractitemview.h:
 
+CMakeFiles/phantom.dir/build/.qt/rcc/qrc_phantom_systemd_template.cpp.o:
+
 /run/host/usr/include/qt6/QtWidgets/qabstractitemdelegate.h:
 
 /run/host/usr/include/qt6/QtWidgets/QVBoxLayout:
@@ -1406,6 +1415,8 @@ CMakeFiles/phantom.dir/src/main.cpp.o:
 /run/host/usr/include/qt6/QtWidgets/qgraphicsitem.h:
 
 /run/host/usr/include/qt6/QtWidgets/QSpinBox:
+
+/run/host/usr/include/qt6/QtWidgets/QScrollArea:
 
 /run/host/usr/include/qt6/QtWidgets/QPlainTextEdit:
 
@@ -1420,6 +1431,8 @@ CMakeFiles/phantom.dir/src/main.cpp.o:
 /run/host/usr/include/qt6/QtWidgets/QGraphicsView:
 
 /run/host/usr/include/qt6/QtWidgets/QGraphicsRectItem:
+
+/run/host/usr/include/qt6/QtWidgets/QGraphicsDropShadowEffect:
 
 /usr/lib/x86_64-linux-gnu/libatomic.so:
 
@@ -1462,6 +1475,8 @@ CMakeFiles/phantom.dir/src/main.cpp.o:
 /run/host/usr/include/qt6/QtGui/qeventpoint.h:
 
 /run/host/usr/include/qt6/QtGui/qclipboard.h:
+
+/run/host/usr/include/qt6/QtGui/QPalette:
 
 /run/host/usr/include/qt6/QtGui/QFontMetrics:
 
