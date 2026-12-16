@@ -4,6 +4,7 @@
 #include <QCommandLineOption>
 #include <QCommandLineParser>
 #include <QIcon>
+#include <QStyleFactory>
 #include <QMessageBox>
 #include <QSettings>
 #include <QTextStream>
@@ -16,6 +17,7 @@ int main(int argc, char *argv[])
     QApplication::setApplicationVersion("0.1.0");
     QApplication::setOrganizationName("Phantom");
     QApplication::setWindowIcon(QIcon::fromTheme("org.phantom.VirtualDisplay"));
+    QApplication::setStyle(QStyleFactory::create("Fusion"));
 
     QCommandLineParser parser;
     parser.setApplicationDescription("KDE Plasma virtual display manager");

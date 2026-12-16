@@ -13,10 +13,10 @@
 #include <QDBusReply>
 #include <QFontMetrics>
 #include <QFormLayout>
+#include <QFrame>
 #include <QGraphicsRectItem>
 #include <QGraphicsScene>
 #include <QGraphicsView>
-#include <QGroupBox>
 #include <QHBoxLayout>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -44,6 +44,21 @@
 #include <QWidget>
 
 namespace {
+QLabel *sectionTitle(const QString &text, QWidget *parent)
+{
+    auto *title = new QLabel(text, parent);
+    title->setObjectName("sectionTitle");
+    return title;
+}
+
+QFrame *card(QWidget *parent)
+{
+    auto *frame = new QFrame(parent);
+    frame->setObjectName("card");
+    frame->setFrameShape(QFrame::StyledPanel);
+    return frame;
+}
+
 constexpr auto kDbusService = "org.phantom.VirtualDisplay";
 constexpr auto kDbusPath = "/org/phantom/VirtualDisplay";
 constexpr auto kResetAction = "resetDisplays";
@@ -256,86 +271,211 @@ private:
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
 {
     setWindowTitle("Phantom — Virtual Displays");
-    setMinimumSize(580, 560);
+    setMinimumSize(920, 700);
+    resize(1080, 760);
 
     auto *central = new QWidget(this);
-    auto *layout = new QVBoxLayout(central);
-    auto *intro = new QLabel(
-        "Create a virtual display for remote play and streaming.\n"
-        "Phantom currently supports KDE Plasma on Wayland.", central);
-    intro->setWordWrap(true);
-    layout->addWidget(intro);
+    central->setObjectName("appBackground");
+    auto *root = new QVBoxLayout(central);
+    root->setContentsMargins(28, 24, 28, 24);
+    root->setSpacing(18);
 
-    auto *settingsGroup = new QGroupBox("New virtual display", central);
-    auto *form = new QFormLayout(settingsGroup);
-    nameEdit_ = new QLineEdit("Stream", settingsGroup);
+    auto *header = new QHBoxLayout;
+    auto *brandMark = new QLabel("P", central);
+    brandMark->setObjectName("brandMark");
+    brandMark->setFixedSize(48, 48);
+    brandMark->setAlignment(Qt::AlignCenter);
+    auto *titleBlock = new QVBoxLayout;
+    auto *title = new QLabel("Phantom", central);
+    title->setObjectName("appTitle");
+    auto *subtitle = new QLabel("Virtual displays for KDE Plasma", central);
+    subtitle->setObjectName("appSubtitle");
+    titleBlock->addWidget(title);
+    titleBlock->addWidget(subtitle);
+    titleBlock->setSpacing(0);
+    header->addWidget(brandMark);
+    header->addLayout(titleBlock);
+    header->addStretch();
+    auto *settingsButton = new QPushButton("Settings", central);
+    settingsButton->setObjectName("secondaryButton");
+    header->addWidget(settingsButton);
+    root->addLayout(header);
+
+    auto *content = new QHBoxLayout;
+    content->setSpacing(18);
+    auto *leftColumn = new QVBoxLayout;
+    leftColumn->setSpacing(18);
+
+    auto *configurationCard = card(central);
+    auto *configurationLayout = new QVBoxLayout(configurationCard);
+    configurationLayout->setContentsMargins(22, 20, 22, 22);
+    configurationLayout->setSpacing(16);
+    configurationLayout->addWidget(sectionTitle("Create a virtual display", configurationCard));
+    auto *configurationSubtitle = new QLabel(
+        "Choose a profile and configure the display KWin will expose.", configurationCard);
+    configurationSubtitle->setObjectName("sectionSubtitle");
+    configurationSubtitle->setWordWrap(true);
+    configurationLayout->addWidget(configurationSubtitle);
+
+    auto *form = new QFormLayout;
+    form->setContentsMargins(0, 4, 0, 0);
+    form->setHorizontalSpacing(14);
+    form->setVerticalSpacing(12);
+    form->setLabelAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    nameEdit_ = new QLineEdit("Stream", configurationCard);
     nameEdit_->setMaxLength(32);
     nameEdit_->setToolTip("Letters, numbers, hyphens, and underscores only.");
-    passwordEdit_ = new QLineEdit(settingsGroup);
+    passwordEdit_ = new QLineEdit(configurationCard);
     passwordEdit_->setEchoMode(QLineEdit::Password);
     passwordEdit_->setPlaceholderText("Optional");
     passwordEdit_->setToolTip("Passed to krfb-virtualmonitor as --password.");
-    resolutionBox_ = new QComboBox(settingsGroup);
+    resolutionBox_ = new QComboBox(configurationCard);
     resolutionBox_->setEditable(true);
     resolutionBox_->addItems({"1920x1080", "2560x1440", "3840x2160", "1280x720", "1600x900"});
-    refreshBox_ = new QComboBox(settingsGroup);
+    refreshBox_ = new QComboBox(configurationCard);
     refreshBox_->setEditable(true);
     refreshBox_->addItems({"60", "75", "90", "120", "144", "165", "240"});
     form->addRow("Display name", nameEdit_);
     form->addRow("VNC password", passwordEdit_);
     form->addRow("Resolution", resolutionBox_);
     form->addRow("Refresh rate (Hz)", refreshBox_);
-    profileBox_ = new QComboBox(settingsGroup);
+    configurationLayout->addLayout(form);
+
+    auto *profileDivider = new QFrame(configurationCard);
+    profileDivider->setObjectName("divider");
+    profileDivider->setFrameShape(QFrame::HLine);
+    configurationLayout->addWidget(profileDivider);
+    configurationLayout->addWidget(sectionTitle("Profiles", configurationCard));
+    profileBox_ = new QComboBox(configurationCard);
     profileBox_->setEditable(true);
     profileBox_->setInsertPolicy(QComboBox::NoInsert);
-    profileStartOnLogin_ = new QCheckBox("Start this profile on login", settingsGroup);
+    profileStartOnLogin_ = new QCheckBox("Start this profile on login", configurationCard);
     auto *profileActions = new QHBoxLayout;
-    auto *saveProfileButton = new QPushButton("Save profile", settingsGroup);
-    auto *startProfileButton = new QPushButton("Start profile", settingsGroup);
-    auto *deleteProfileButton = new QPushButton("Delete profile", settingsGroup);
+    auto *saveProfileButton = new QPushButton("Save", configurationCard);
+    saveProfileButton->setObjectName("secondaryButton");
+    auto *startProfileButton = new QPushButton("Start", configurationCard);
+    startProfileButton->setObjectName("primaryButton");
+    auto *deleteProfileButton = new QPushButton("Delete", configurationCard);
+    deleteProfileButton->setObjectName("dangerButton");
     profileActions->addWidget(saveProfileButton);
     profileActions->addWidget(startProfileButton);
     profileActions->addWidget(deleteProfileButton);
-    form->addRow("Profile", profileBox_);
-    form->addRow("", profileStartOnLogin_);
-    form->addRow("", profileActions);
-    layout->addWidget(settingsGroup);
+    auto *profileForm = new QFormLayout;
+    profileForm->setContentsMargins(0, 0, 0, 0);
+    profileForm->setHorizontalSpacing(14);
+    profileForm->setVerticalSpacing(12);
+    profileForm->addRow("Profile", profileBox_);
+    profileForm->addRow("", profileStartOnLogin_);
+    profileForm->addRow("", profileActions);
+    configurationLayout->addLayout(profileForm);
+    leftColumn->addWidget(configurationCard);
 
-    auto *actions = new QHBoxLayout;
-    startButton_ = new QPushButton("Create display", central);
-    stopButton_ = new QPushButton("Stop selected", central);
-    auto *refreshButton = new QPushButton("Refresh list", central);
-    auto *settingsButton = new QPushButton("Settings", central);
-    actions->addWidget(startButton_);
-    actions->addWidget(stopButton_);
-    actions->addWidget(refreshButton);
-    actions->addWidget(settingsButton);
-    layout->addLayout(actions);
+    auto *actionsCard = card(central);
+    auto *actionsLayout = new QVBoxLayout(actionsCard);
+    actionsLayout->setContentsMargins(20, 18, 20, 18);
+    actionsLayout->setSpacing(10);
+    startButton_ = new QPushButton("Create display", actionsCard);
+    startButton_->setObjectName("primaryButton");
+    stopButton_ = new QPushButton("Stop selected", actionsCard);
+    stopButton_->setObjectName("dangerButton");
+    actionsLayout->addWidget(startButton_);
+    actionsLayout->addWidget(stopButton_);
+    leftColumn->addWidget(actionsCard);
+    leftColumn->addStretch();
+    content->addLayout(leftColumn, 4);
 
     outputsList_ = new QListWidget(central);
     outputsList_->setToolTip("KScreen outputs currently visible to the compositor.");
     outputsList_->hide();
-    layout->addWidget(new QLabel("Displays — select one to manage", central));
+    auto *rightColumn = new QVBoxLayout;
+    rightColumn->setSpacing(18);
+    auto *displayCard = card(central);
+    auto *displayLayout = new QVBoxLayout(displayCard);
+    displayLayout->setContentsMargins(22, 20, 22, 22);
+    displayLayout->setSpacing(14);
+    auto *displayHeader = new QHBoxLayout;
+    auto *displayTitleBlock = new QVBoxLayout;
+    displayTitleBlock->addWidget(sectionTitle("Display layout", displayCard));
+    auto *displaySubtitle = new QLabel("Select a display to manage it.", displayCard);
+    displaySubtitle->setObjectName("sectionSubtitle");
+    displayTitleBlock->addWidget(displaySubtitle);
+    displayTitleBlock->setSpacing(2);
+    auto *refreshButton = new QPushButton("Refresh", displayCard);
+    refreshButton->setObjectName("secondaryButton");
+    displayHeader->addLayout(displayTitleBlock);
+    displayHeader->addStretch();
+    displayHeader->addWidget(refreshButton);
+    displayLayout->addLayout(displayHeader);
+
     displayScene_ = new QGraphicsScene(this);
-    displayMap_ = new QGraphicsView(displayScene_, central);
-    displayMap_->setMinimumHeight(260);
-    displayMap_->setMaximumHeight(360);
+    displayMap_ = new QGraphicsView(displayScene_, displayCard);
+    displayMap_->setObjectName("displayCanvas");
+    displayMap_->setMinimumHeight(330);
     displayMap_->setRenderHint(QPainter::Antialiasing);
-    displayMap_->setBackgroundBrush(palette().color(QPalette::Window));
-    displayMap_->setFrameShape(QFrame::StyledPanel);
+    displayMap_->setFrameShape(QFrame::NoFrame);
     displayMap_->setAlignment(Qt::AlignCenter);
-    layout->addWidget(displayMap_);
-    layout->addWidget(outputsList_, 1);
-    disableOtherDisplays_ = new QCheckBox("Disable other displays", central);
+    displayLayout->addWidget(displayMap_, 1);
+    displayLayout->addWidget(outputsList_, 1);
+    rightColumn->addWidget(displayCard, 1);
+
+    auto *safetyCard = card(central);
+    auto *safetyLayout = new QVBoxLayout(safetyCard);
+    safetyLayout->setContentsMargins(22, 18, 22, 18);
+    safetyLayout->setSpacing(12);
+    safetyLayout->addWidget(sectionTitle("Display safety", safetyCard));
+    disableOtherDisplays_ = new QCheckBox("Disable other displays", safetyCard);
     disableOtherDisplays_->setToolTip("Keep the selected output enabled and disable the other enabled outputs. If a physical display is disabled, confirm within 30 seconds or the previous display setup is restored.");
-    layout->addWidget(disableOtherDisplays_);
-    startOnLogin_ = new QCheckBox("Start selected display at boot", central);
+    safetyLayout->addWidget(disableOtherDisplays_);
+    startOnLogin_ = new QCheckBox("Start selected display at boot", safetyCard);
     startOnLogin_->setToolTip("Create an enabled user-systemd service so this Phantom virtual display starts automatically at boot.");
-    layout->addWidget(startOnLogin_);
+    safetyLayout->addWidget(startOnLogin_);
+    rightColumn->addWidget(safetyCard);
+    content->addLayout(rightColumn, 6);
+    root->addLayout(content, 1);
+
     statusLabel_ = new QLabel("Ready", central);
+    statusLabel_->setObjectName("statusLabel");
     statusLabel_->setWordWrap(true);
-    layout->addWidget(statusLabel_);
+    statusLabel_->setMinimumHeight(44);
+    root->addWidget(statusLabel_);
     setCentralWidget(central);
+
+    qApp->setStyleSheet(
+        "QWidget#appBackground { background: #f4f6fb; color: #172033; }"
+        "QLabel#appTitle { font-size: 26px; font-weight: 700; color: #172033; }"
+        "QLabel#appSubtitle, QLabel#sectionSubtitle { color: #657187; font-size: 13px; }"
+        "QLabel#brandMark { background: qlineargradient(x1:0,y1:0,x2:1,y2:1,"
+        "stop:0 #6d5dfc, stop:1 #8b5cf6); color: white; border-radius: 14px;"
+        "font-size: 24px; font-weight: 800; }"
+        "QFrame#card { background: #ffffff; border: 1px solid #e2e6ef;"
+        "border-radius: 16px; }"
+        "QLabel#sectionTitle { color: #172033; font-size: 16px; font-weight: 700; }"
+        "QFrame#divider { color: #edf0f5; }"
+        "QLineEdit, QComboBox { background: #f8f9fc; border: 1px solid #dce1ea;"
+        "border-radius: 8px; padding: 8px 10px; min-height: 20px; }"
+        "QLineEdit:focus, QComboBox:focus { border: 2px solid #7161ef; background: #ffffff; }"
+        "QComboBox::drop-down { border: none; width: 28px; }"
+        "QPushButton { border-radius: 9px; padding: 10px 14px; font-weight: 600; }"
+        "QPushButton#primaryButton { background: #6d5dfc; color: white; border: 1px solid #6d5dfc; }"
+        "QPushButton#primaryButton:hover { background: #5d4ee8; }"
+        "QPushButton#secondaryButton { background: #f2f4f8; color: #33415c; border: 1px solid #dce1ea; }"
+        "QPushButton#secondaryButton:hover { background: #e8ebf2; }"
+        "QPushButton#dangerButton { background: #fff5f5; color: #c53030; border: 1px solid #fecaca; }"
+        "QPushButton#dangerButton:hover { background: #fee2e2; }"
+        "QCheckBox { spacing: 9px; color: #33415c; }"
+        "QCheckBox::indicator { width: 18px; height: 18px; border: 1px solid #bdc5d4;"
+        "border-radius: 5px; background: #ffffff; }"
+        "QCheckBox::indicator:checked { background: #6d5dfc; border-color: #6d5dfc; }"
+        "QGraphicsView#displayCanvas { background: #f8f9fc; border: 1px solid #e4e8f1;"
+        "border-radius: 12px; }"
+        "QListWidget { background: #f8f9fc; border: 1px solid #e4e8f1; border-radius: 12px;"
+        "padding: 6px; }"
+        "QLabel#statusLabel { background: #ffffff; border: 1px solid #e2e6ef;"
+        "border-radius: 12px; padding: 12px 16px; color: #44516a; }"
+        "QLabel#statusLabel[error=\"true\"] { background: #fff5f5; border-color: #fecaca;"
+        "color: #b42318; }"
+        "QDialog { background: #f4f6fb; }"
+        "QDialog QLabel { color: #33415c; }");
 
     modeTimer_ = new QTimer(this);
     modeTimer_->setInterval(750);
@@ -1139,6 +1279,7 @@ void MainWindow::showSettings()
 {
     QDialog dialog(this);
     dialog.setWindowTitle("Phantom Settings");
+    dialog.setMinimumWidth(560);
     auto *layout = new QVBoxLayout(&dialog);
     layout->addWidget(new QLabel("Reset display shortcut", &dialog));
     auto *shortcutEdit = new QKeySequenceEdit(resetShortcut_, &dialog);
@@ -1656,7 +1797,9 @@ bool MainWindow::isPlasmaSession() const
 void MainWindow::setStatus(const QString &message, bool error)
 {
     statusLabel_->setText(message);
-    statusLabel_->setStyleSheet(error ? "color: #b42318" : "");
+    statusLabel_->setProperty("error", error);
+    style()->unpolish(statusLabel_);
+    style()->polish(statusLabel_);
 }
 
 #include "mainwindow.moc"
