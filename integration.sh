@@ -1,0 +1,44 @@
+#!/bin/sh
+# Always create an isolated compositor and configuration before testing.
+set -eu
+p=$(realpath "${1:-build/phantom}")
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+export XDG_CONFIG_HOME="$tmp/config" XDG_DATA_HOME="$tmp/data" QT_QPA_PLATFORM=wayland
+export WAYLAND_DISPLAY=phantom-test-$$
+mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME"
+dbus-run-session -- sh -eu -c '
+p=$1
+kwin_wayland --virtual --no-lockscreen --socket "$WAYLAND_DISPLAY" >"$XDG_CONFIG_HOME/kwin.log" 2>&1 &
+pid=$!
+trap "kill $pid" EXIT
+sleep 1
+kill -0 $pid
+"$p" list | grep Virtual-0
+if "$p" remove Virtual-0; then exit 1; fi
+if "$p" create --width 0; then exit 1; fi
+"$p" create --name First --scale 1.25
+if "$p" create --name First; then exit 1; fi
+"$p" update --name First --width 1280 --height 720 --rotation left --primary --x -720 --y 0 --preview
+"$p" revert
+"$p" list | grep "First.*1920.*1080"
+"$p" create --name Second --preview
+"$p" confirm
+"$p" disable Second
+"$p" enable Second
+"$p" remove Second
+"$p" restore
+"$p" profile save Work "{\"name\":\"Work\",\"width\":1280,\"height\":720,\"scale\":1,\"rotation\":\"none\",\"refresh\":60,\"primary\":false}"
+"$p" stop
+sleep 0.3
+"$p" profile activate Work
+"$p" status --json | grep -q "\"managed\":\"Work\""
+"$p" measure Virtual-Phantom-Work | grep -q presentedHz
+"$p" profile deactivate
+"$p" profile delete Work
+if "$p" create --name Rate --refresh 144; then "$p" remove Rate; else "$p" list | grep -q Rate && exit 1; fi
+"$p" create --name Timeout --preview
+sleep 21
+if "$p" list | grep Timeout; then exit 1; fi
+"$p" list | grep Virtual-0
+' sh "$p"
