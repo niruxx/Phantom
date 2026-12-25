@@ -1,4 +1,5 @@
 #include "manager.h"
+#include "streaming.h"
 #include "timing.h"
 #include <QLocalServer>
 #include <QLocalSocket>
@@ -65,6 +66,11 @@ static Obj request(QStringList args) {
             QProcess child;
             child.setProgram(QCoreApplication::applicationFilePath());
             child.setArguments({"--service"});
+            auto env = QProcessEnvironment::systemEnvironment();
+            for (const auto &key : env.keys())
+                if (key.startsWith("SUNSHINE_"))
+                    env.remove(key);
+            child.setProcessEnvironment(env);
             child.setStandardOutputFile(QProcess::nullDevice());
             child.setStandardErrorFile(QProcess::nullDevice());
             child.setStandardInputFile(QProcess::nullDevice());
@@ -91,14 +97,19 @@ int main(int argc, char **argv) {
              "--height 1080 --refresh 60 --scale 1 --rotation none --x 0 --y 0 --primary] "
              "[--preview]\nphantom remove|enable|disable NAME\nphantom profile activate NAME | profile "
              "deactivate | profile save NAME JSON | profile delete NAME\nphantom restore | confirm | "
-             "revert | stop\nphantom measure CONNECTOR");
+             "revert | stop\nphantom measure CONNECTOR\n"
+             "phantom stream start NAME [--primary] [--allow-rounded-hz] | --profile PROFILE\n"
+             "phantom stream stop NAME");
         return 0;
     }
     bool json = a.removeAll("--json");
     Obj r;
     try {
         check(!a.isEmpty(), "Missing command.");
-        if (a.first() == "measure") {
+        if (a.first() == "stream") {
+            auto hook = streamRequest(a.mid(1), QProcessEnvironment::systemEnvironment());
+            r = request({"stream", compact(hook)});
+        } else if (a.first() == "measure") {
             auto o = findOutput(discover(), a.value(1));
             check(o["enabled"].toBool(), "Specify an active connector.");
             r = probe(a.value(1), o["refresh"].toDouble());
@@ -112,7 +123,12 @@ int main(int argc, char **argv) {
         puts(qPrintable(compact(r)));
     else if (r.contains("error"))
         fprintf(stderr, "%s\n", qPrintable(r["error"].toString()));
-    else if (r.contains("outputs")) {
+    else if (r.contains("connector")) {
+        puts(qPrintable(r["connector"].toString() + "   " + modeText(r)));
+        if (r.contains("requestedHz"))
+            fprintf(stderr, "Requested %.3f Hz, applied %.3f Hz with --allow-rounded-hz.\n",
+                    r["requestedHz"].toDouble(), r["refresh"].toDouble());
+    } else if (r.contains("outputs")) {
         puts(qPrintable(r["backend"].toString()));
         if (!r["warning"].toString().isEmpty())
             fprintf(stderr, "%s\n", qPrintable(r["warning"].toString()));
@@ -122,7 +138,7 @@ int main(int argc, char **argv) {
         for (auto v : r["outputs"].toArray()) {
             auto o = v.toObject();
             puts(qPrintable(o["name"].toString() + "   " + modeText(o) +
-                            (o["managed"].isString() ? "   managed" : "")));
+                            (o["sunshine"].toBool() ? "   Sunshine" : o["managed"].isString() ? "   managed" : "")));
         }
     } else
         puts("OK");

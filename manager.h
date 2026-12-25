@@ -1,5 +1,6 @@
 #pragma once
 #include "backend.h"
+#include "streaming.h"
 struct Manager {
     Cast cast;
     QMap<QString, Obj> saved;
@@ -20,21 +21,36 @@ struct Manager {
             }
         });
     }
+    void finishPreview() {
+        for (auto n : cast.leases.keys())
+            if (cast.leases[n]->releaseAfterPreview)
+                release(n);
+    }
     void rollback() {
         deadline.stop();
         if (auto f = std::exchange(undo, {}))
             f();
+        finishPreview();
     }
     void poll() {
         cast.pump(0);
         for (auto n : cast.leases.keys())
             if (!cast.leases[n]->error.isEmpty()) {
                 lastError = n + ": " + cast.leases[n]->error;
-                cast.close(n);
+                closeLease(n);
             }
     }
-    void remove(QString n) {
+    bool isStream(const QString &n) const {
+        auto lease = cast.leases.value(n);
+        return lease && !lease->streamOwner.isEmpty();
+    }
+    void closeLease(const QString &n) {
+        if (isStream(n))
+            saved.remove(n);
         cast.close(n);
+    }
+    void remove(QString n) {
+        closeLease(n);
         for (int i = 0; i < 12; i++) {
             if (findOutput(discover(), connector(n)).isEmpty())
                 return;
@@ -42,7 +58,7 @@ struct Manager {
         }
         throw QString("KWin still reports " + connector(n) + ". Check Display Configuration.");
     }
-    Obj configure(Obj c, const Rows &before) {
+    Obj configure(Obj c, const Rows &before, bool allowRounded = false) {
         auto n = c["name"].toString(), id = connector(n), prefix = "output." + id + ".";
         auto rows = discover();
         auto o = findOutput(rows, id);
@@ -81,6 +97,11 @@ struct Manager {
                 }
             }
             check(nearest() > 0, "KScreen did not expose any mode of this size.");
+            if (mode.isEmpty() && allowRounded && withinRounding(c["refresh"].toDouble(), nearest())) {
+                c["requestedHz"] = c["refresh"];
+                c["refresh"] = qRound(nearest() * 1000) / 1000.;
+                mode = modeId(o, c);
+            }
             check(!mode.isEmpty(), QString("Exact mode unavailable. KScreen offers %1 Hz at this size. "
                                            "Enter the reported rate explicitly.")
                                        .arg(nearest(), 0, 'f', 3));
@@ -144,11 +165,12 @@ struct Manager {
         c["y"] = o["y"];
         return c;
     }
-    void start(Obj c, bool edit = false) {
+    void start(Obj c, bool edit = false, bool allowRounded = false) {
         validate(c);
         auto n = c["name"].toString();
         auto before = discover();
         bool live = cast.leases.contains(n);
+        check(!isStream(n), "Sunshine is using this output. End the session first.");
         check(!live || edit, "Already active. Use update or remove first.");
         if (!live) {
             check(findOutput(before, connector(n)).isEmpty(),
@@ -163,7 +185,7 @@ struct Manager {
                 remove(n);
             if (!live || resize)
                 cast.open(c);
-            saved[n] = configure(c, before);
+            saved[n] = configure(c, before, allowRounded);
         } catch (QString e) {
             if (live) {
                 try {
@@ -226,6 +248,43 @@ struct Manager {
             remove(n);
         restoreLayout(std::exchange(baseline, {}));
     }
+    void release(const QString &n) {
+        if (!cast.leases.contains(n))
+            return;
+        if (cast.leases.size() == 1)
+            restore();
+        else
+            remove(n);
+    }
+    Obj stream(const Obj &req) {
+        auto n = req.value("name").toString();
+        auto owner = req.value("owner").toString();
+        check(!n.isEmpty() && !owner.isEmpty(), "Invalid Sunshine request.");
+        if (req.value("action") == "stop") {
+            // Undo may be called twice, or after an operator removed the output.
+            if (!isStream(n))
+                return {{"released", false}};
+            auto lease = cast.leases[n];
+            check(lease->streamOwner == owner, "Another Sunshine app or client owns this output.");
+            if (undo) {
+                lease->releaseAfterPreview = true;
+                return {{"deferred", true}};
+            }
+            release(n);
+            return {{"released", true}};
+        }
+        check(req.value("action") == "start" && !undo, "Finish the layout preview before starting a stream.");
+        check(!saved.contains(n), "Display name in use. Choose a unique Sunshine display name.");
+        auto c = req.contains("profile") ? profiles.value(req.value("profile").toString()).toObject()
+                                         : req.value("config").toObject();
+        check(!c.isEmpty(), "Unknown display profile.");
+        c["name"] = n;
+        start(c, false, req.value("allowRounded").toBool());
+        cast.leases[n]->streamOwner = owner;
+        auto result = saved[n];
+        result["connector"] = connector(n);
+        return result;
+    }
     Obj status() {
         QJsonArray outputs, managed;
         for (auto o : discover()) {
@@ -234,6 +293,11 @@ struct Manager {
             for (auto n : cast.leases.keys())
                 if (o["name"] == connector(n)) {
                     o["managed"] = n;
+                    if (isStream(n)) {
+                        o["sunshine"] = true;
+                        if (saved[n].contains("requestedHz"))
+                            o["requestedHz"] = saved[n]["requestedHz"];
+                    }
                     o["node"] = int(cast.leases[n]->node);
                 }
             outputs.append(o);
@@ -253,6 +317,7 @@ struct Manager {
     Obj run(QStringList a) {
         poll();
         bool timed = a.removeAll("--preview");
+        check(!a.isEmpty(), "Missing command.");
         auto op = a.takeFirst();
         auto n = a.value(0);
         if (op == "list" || op == "status")
@@ -266,12 +331,15 @@ struct Manager {
         if (op == "confirm") {
             deadline.stop();
             undo = {};
+            finishPreview();
             return {};
         }
         if (op == "revert") {
             rollback();
             return {};
         }
+        if (op == "stream")
+            return stream(parse(n.toUtf8()));
         check(!undo, "Confirm or revert the current preview first.");
         if (op == "restore")
             check(a.isEmpty(), "restore takes no arguments.");
@@ -314,12 +382,7 @@ struct Manager {
             if (op == "enable")
                 start(saved[n]);
             else {
-                if (cast.leases.contains(n)) {
-                    if (cast.leases.size() == 1)
-                        restore();
-                    else
-                        remove(n);
-                }
+                release(n);
                 if (op == "remove")
                     saved.remove(n);
             }

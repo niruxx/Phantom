@@ -35,6 +35,29 @@ sleep 0.3
 "$p" status --json | grep -q "\"managed\":\"Work\""
 "$p" measure Virtual-Phantom-Work | grep -q presentedHz
 "$p" profile deactivate
+# Supply the same per-process environment as Sunshine preparation commands.
+export SUNSHINE_APP_ID=123 SUNSHINE_CLIENT_NAME=Handheld SUNSHINE_CLIENT_WIDTH=1280
+export SUNSHINE_CLIENT_HEIGHT=800 SUNSHINE_CLIENT_FPS=60 SUNSHINE_CLIENT_HDR=false
+"$p" create --name Manual
+"$p" stream stop Manual
+"$p" list | grep Manual
+if "$p" stream start Manual; then exit 1; fi
+if SUNSHINE_CLIENT_HDR=true "$p" stream start Deck; then exit 1; fi
+"$p" stream start Deck --primary | grep "1280.*800"
+if SUNSHINE_CLIENT_NAME=TV "$p" stream stop Deck; then exit 1; fi
+if SUNSHINE_APP_ID=99 "$p" stream stop Deck; then exit 1; fi
+SUNSHINE_CLIENT_NAME=TV "$p" stream start Sofa --profile Work | grep "1280.*720"
+"$p" stream stop Deck
+"$p" stream stop Deck
+"$p" list | grep "Sofa.*Sunshine"
+"$p" list | grep Manual
+"$p" create --name Preview --preview
+SUNSHINE_CLIENT_NAME=TV "$p" stream stop Sofa --json | grep deferred
+"$p" revert
+if "$p" list | grep Sofa; then exit 1; fi
+"$p" remove Manual
+SUNSHINE_CLIENT_WIDTH=1920 SUNSHINE_CLIENT_HEIGHT=1080 SUNSHINE_CLIENT_FPS=144 "$p" stream start Fast --allow-rounded-hz --json | grep Virtual-Phantom-Fast
+"$p" stream stop Fast
 "$p" profile delete Work
 if "$p" create --name Rate --refresh 144; then "$p" remove Rate; else "$p" list | grep -q Rate && exit 1; fi
 "$p" create --name Timeout --preview

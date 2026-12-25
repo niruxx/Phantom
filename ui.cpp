@@ -1,11 +1,18 @@
 #include "canvas.h"
 #include "editor.h"
+#include "streamsetup.h"
 class Window : public QMainWindow {
-    QTabWidget tabs;
+    QStackedWidget tabs;
+    QListWidget navigation;
+    StreamSetup streaming;
+    QLabel *selection, *readOnlyInfo;
+    QToolButton *copyName;
+    QPushButton *saveDisplay;
+    QComboBox testOutput;
     QWidget displays, profiles, diagnostics;
     Canvas canvas;
     QListWidget list, library;
-    Editor editor;
+    Editor editor{true};
     QLabel summary, message, detail;
     QPlainTextEdit report;
     QSystemTrayIcon tray;
@@ -18,10 +25,19 @@ class Window : public QMainWindow {
     QTimer refresh;
     bool loaded = false;
     QString wanted;
-    Obj measurementWithoutSamples() {
-        auto m = measurement;
-        m.remove("intervalsMs");
-        return m;
+    void showMeasurement() {
+        const auto &result=measurement;
+                report.appendPlainText(
+                    QString("\n%1   •   %2 Hz presented   /   %3 Hz configured\nMedian %4 ms    P95 / "
+                            "P99 deviation %5 / %6 ms\nEstimated missed intervals %7    Discarded %8")
+                        .arg(result["output"].toString())
+                        .arg(result["presentedHz"].toDouble(), 0, 'f', 3)
+                        .arg(result["configuredHz"].toDouble())
+                        .arg(result["medianMs"].toDouble(), 0, 'f', 3)
+                        .arg(result["p95DeviationMs"].toDouble(), 0, 'f', 3)
+                        .arg(result["p99DeviationMs"].toDouble(), 0, 'f', 3)
+                        .arg(result["estimatedMissedIntervals"].toInt())
+                        .arg(result["discarded"].toInt()));
     }
     void run(QStringList args) {
         if (busy)
@@ -53,17 +69,7 @@ class Window : public QMainWindow {
             }
             if (args.first() == "measure") {
                 measurement = result;
-                report.appendPlainText(
-                    QString("\n%1   •   %2 Hz presented   /   %3 Hz configured\nMedian %4 ms    P95 / "
-                            "P99 deviation %5 / %6 ms\nEstimated missed intervals %7    Discarded %8")
-                        .arg(result["output"].toString())
-                        .arg(result["presentedHz"].toDouble(), 0, 'f', 3)
-                        .arg(result["configuredHz"].toDouble())
-                        .arg(result["medianMs"].toDouble(), 0, 'f', 3)
-                        .arg(result["p95DeviationMs"].toDouble(), 0, 'f', 3)
-                        .arg(result["p99DeviationMs"].toDouble(), 0, 'f', 3)
-                        .arg(result["estimatedMissedIntervals"].toInt())
-                        .arg(result["discarded"].toInt()));
+                showMeasurement();
                 return;
             }
             if (args.first() == "status") {
@@ -96,6 +102,7 @@ class Window : public QMainWindow {
     }
     void populate() {
         loaded = true;
+        streaming.load(state);
         auto prev = wanted.isEmpty() ? canvas.selected : wanted;
         wanted.clear();
         items.clear();
@@ -104,6 +111,7 @@ class Window : public QMainWindow {
         list.clear();
         auto heading = [&](QString s) {
             auto l = new QListWidgetItem(s, &list);
+            l->setSizeHint({0, 34});
             l->setFlags(Qt::ItemIsEnabled);
             auto f = font();
             f.setBold(true);
@@ -112,28 +120,41 @@ class Window : public QMainWindow {
         auto row = [&](Obj o, QString label) {
             auto id = o["name"].toString();
             items[id] = o;
-            auto l = new QListWidgetItem(QIcon::fromTheme("video-display"), label, &list);
+            auto icon = o["sunshine"].toBool() ? "network-connect" : o["enabled"].toBool() ? "video-display" : "video-display-off";
+            auto l = new QListWidgetItem(QIcon::fromTheme(icon), label, &list);
+            l->setSizeHint({0, 32});
+            l->setToolTip(id + "    " + modeText(o));
             l->setData(Qt::UserRole, id);
             if (o["enabled"].toBool())
                 canvas.rows << o;
             if (id == prev)
                 list.setCurrentItem(l);
         };
-        heading("Connected");
+        bool connected=false;
         for (auto v : state["outputs"].toArray()) {
             auto o = v.toObject();
             if (!o["name"].toString().startsWith("Virtual-") && !o.value("managed").isString())
-                row(o, o["name"].toString());
+                {
+                    if (!connected) heading("Connected");
+                    connected=true;
+                    row(o, o["name"].toString());
+                }
         }
-        heading("Virtual");
+        bool anyVirtual=false;
         for (auto v : state["outputs"].toArray()) {
             auto o = v.toObject();
             if (o["name"].toString().startsWith("Virtual-") || o.value("managed").isString())
-                row(o, o.value("managed").toString(o["name"].toString()));
+                {
+                    if(!anyVirtual) heading("Virtual displays");
+                    anyVirtual=true;
+                    row(o, o.value("managed").toString(o["name"].toString()));
+                }
         }
         for (auto v : state["managed"].toArray()) {
             auto o = v.toObject();
             if (!o["active"].toBool()) {
+                if(!anyVirtual) heading("Virtual displays");
+                anyVirtual=true;
                 auto n = o["name"].toString();
                 o["managed"] = n;
                 o["name"] = connector(n);
@@ -155,24 +176,33 @@ class Window : public QMainWindow {
                     break;
                 }
         select(list.currentItem() ? list.currentItem()->data(Qt::UserRole).toString() : QString());
+        auto previousProfile=library.currentItem()?library.currentItem()->text():QString();
         library.clear();
-        library.addItems(state["profiles"].toObject().keys());
-        library.setCurrentRow(0);
+        for(auto profile:state["profiles"].toObject().keys()){
+            auto item=new QListWidgetItem(QIcon::fromTheme("video-display"),profile,&library);
+            item->setSizeHint({0,38});
+            if(profile==previousProfile)library.setCurrentItem(item);
+        }
+        if(!library.currentItem()) library.setCurrentRow(0);
+        library.setVisible(library.count()>0);
         if (library.count() == 0)
             detail.setText("Save a display configuration to reuse it here.");
-        report.setPlainText(state["backend"].toString() + "\n\n");
+        auto previousTest=testOutput.currentData().toString();
+        testOutput.clear();
+        report.setPlainText(state["backend"].toString() + "\n");
         for (auto v : state["outputs"].toArray()) {
             auto o = v.toObject();
-            report.appendPlainText(
-                o["name"].toString() + "   " + modeText(o) + " configured   " +
-                (o.contains("node") ? "PipeWire node " + QString::number(o["node"].toInt()) : "") +
-                "\n");
+            auto id = o["name"].toString();
+            if(o["enabled"].toBool())testOutput.addItem(o.value("managed").toString(id),id);
+            report.appendPlainText(id + (o["sunshine"].toBool() ? "    ·    Sunshine":"") +
+                "\n" + modeText(o) + " configured" +
+                (o.contains("node") ? "    ·    PipeWire node " + QString::number(o["node"].toInt()) : "") +
+                (o.contains("requestedHz") ? "    ·    " + QString::number(o["requestedHz"].toDouble()) + " Hz requested" : "") + "\n");
         }
-        if (!measurement.isEmpty())
-            report.appendPlainText("Last presentation test\n" + compact(measurementWithoutSamples()) +
-                                   "\n");
+        testOutput.setCurrentIndex(qMax(0,testOutput.findData(previousTest.isEmpty()?canvas.selected:previousTest)));
         report.appendPlainText(
             "Capture, GPU acceleration, HDR, encoding and network latency are unverified.");
+        if(!measurement.isEmpty()) showMeasurement();
         message.setText(state["warning"].toString());
         menu.clear();
         menu.addAction("Open Phantom", [this] {
@@ -200,19 +230,28 @@ class Window : public QMainWindow {
             }
         current = items.value(id);
         bool own = current.value("managed").isString(), live = current["enabled"].toBool();
-        summary.setText(id.isEmpty() ? "No output selected"
-                                     : QString("%1    ·    %2    ·    %3%    ·    X %4   Y %5")
-                                           .arg(id, modeText(current))
-                                           .arg(current["scale"].toDouble() * 100)
-                                           .arg(current["x"].toInt())
-                                           .arg(current["y"].toInt()));
-        editor.setVisible(own && live);
-        toggle->setVisible(own);
+        bool stream=current["sunshine"].toBool();
+        auto friendly=current.value("managed").toString(id);
+        selection->setText(id.isEmpty()?"No display selected":friendly);
+        selection->setToolTip(id);
+        summary.setText(id.isEmpty()?QString():QString("%1    ·    %2% scale    ·    X %3   Y %4")
+            .arg(modeText(current)).arg(current["scale"].toDouble()*100).arg(current["x"].toInt()).arg(current["y"].toInt()));
+        copyName->setVisible(!id.isEmpty());
+        copyName->setToolTip("Copy connector name    " + id);
+        auto canEdit=own&&live&&!stream;
+        editor.setVisible(canEdit);
+        readOnlyInfo->setVisible(!canEdit);
+        readOnlyInfo->setText(id.isEmpty()?"Add a virtual display to begin.":
+            stream ? "Sunshine owns this display. The undo command releases it when the application ends.":
+            !own ? "Managed outside Phantom. Use Plasma Display Configuration to change this output." :
+            "Display disabled. Enable it to edit the layout.");
+        toggle->setVisible(own&&!stream);
         toggle->setText(live ? "Disable" : "Enable");
         remove->setVisible(own);
-        for (auto b : {apply, reset})
-            b->setVisible(own && live);
-        if (own && live) {
+        remove->setText(stream?"End display…":"Remove");
+        saveDisplay->setVisible(!id.isEmpty() && current["width"].toInt()>0);
+        for (auto b : {apply, reset}) b->setVisible(canEdit);
+        if (canEdit) {
             auto c = current;
             c["name"] = c["managed"];
             editor.load(c);
@@ -240,8 +279,16 @@ class Window : public QMainWindow {
         connect(&choices, &QComboBox::currentIndexChanged, &d, load);
         if (!profile.isEmpty())
             choices.setCurrentText(profile);
-        else if (save && editor.isVisible())
-            form.load(editor.value());
+        else if (save && sender()==saveDisplay) {
+            if(editor.isVisible()) form.load(editor.value());
+            else {
+                auto c = defaults();
+                for (auto k : {"width","height","scale","rotation","refresh"})
+                    if(current.contains(k))c[k]=current[k];
+                c["name"]=current.value("managed").toString("Moonlight");
+                form.load(c);
+            }
+        }
         if (save && !copy && !profile.isEmpty())
             title.setReadOnly(true);
         auto info = new QLabel("KWin starts at 60 Hz. Custom modes require exact readback.");
@@ -287,26 +334,84 @@ class Window : public QMainWindow {
   public:
     Window() {
         setWindowTitle("Phantom");
-        resize(950, 650);
-        setMinimumSize(730, 560);
+        resize(1000,690);
+        setMinimumSize(780,570);
         setWindowIcon(QIcon::fromTheme("phantom", QIcon(":/phantom.svg")));
-        auto root = new QWidget;
+        auto root=new QWidget;
         setCentralWidget(root);
-        auto layout = new QVBoxLayout(root);
-        layout->addWidget(&tabs);
-        layout->addWidget(&message);
+        auto outer=new QHBoxLayout(root);
+        outer->setContentsMargins(0,0,0,0);
+        outer->setSpacing(0);
+        auto rail=new QWidget;
+        rail->setAutoFillBackground(true);
+        rail->setBackgroundRole(QPalette::Base);
+        rail->setFixedWidth(qBound(175,fontMetrics().horizontalAdvance("Virtual displays")+72,220));
+        auto side=new QVBoxLayout(rail);
+        side->setContentsMargins(9,12,9,9);
+        side->setSpacing(8);
+        auto brand=new QHBoxLayout;
+        brand->setContentsMargins(6,0,0,5);
+        auto logo=new QLabel;
+        logo->setPixmap(windowIcon().pixmap(QSize(32,32),devicePixelRatioF()));
+        brand->addWidget(logo);
+        brand->addWidget(Ui::title("Phantom",3));
+        brand->addStretch();
+        side->addLayout(brand);
+        auto pages=new QVBoxLayout;
+        pages->setContentsMargins(0,0,0,0);
+        pages->setSpacing(0);
+        pages->addWidget(&tabs);
         message.setWordWrap(true);
+        message.setContentsMargins(16,4,16,10);
         message.setTextFormat(Qt::PlainText);
-        tabs.addTab(&displays, "&Displays");
-        tabs.addTab(&profiles, "&Profiles");
-        tabs.addTab(&diagnostics, "D&iagnostics");
-        auto more = new QToolButton;
-        more->setIcon(QIcon::fromTheme("application-menu"));
-        more->setText("Menu  ");
+        message.setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
+        pages->addWidget(&message);
+        outer->addWidget(rail);
+        outer->addWidget(Ui::rule(QFrame::VLine));
+        outer->addLayout(pages,1);
+        for(auto view:{&navigation,&list}){
+            view->setFrameShape(QFrame::NoFrame);
+            view->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+            view->setTextElideMode(Qt::ElideRight);
+            view->setIconSize(QSize(20,20));
+            view->setSpacing(1);
+        }
+        navigation.setAccessibleName("Pages");
+        list.setAccessibleName("Outputs");
+        auto addPage=[this](QString title,QString icon,QWidget *widget){
+            auto item=new QListWidgetItem(QIcon::fromTheme(icon),title,&navigation);
+            item->setSizeHint({0,qMax(36,fontMetrics().height()+16)});
+            tabs.addWidget(widget);
+        };
+        addPage("Displays","video-display",&displays);
+        addPage("Streaming","network-connect",&streaming);
+        addPage("Profiles","document-properties",&profiles);
+        addPage("Diagnostics","utilities-system-monitor",&diagnostics);
+        navigation.setFixedHeight((navigation.item(0)->sizeHint().height()+2)*navigation.count()+2);
+        side->addWidget(&navigation);
+        side->addWidget(Ui::rule());
+        side->addWidget(&list,1);
+        connect(&navigation,&QListWidget::currentRowChanged,&tabs,&QStackedWidget::setCurrentIndex);
+        navigation.setCurrentRow(0);
+        connect(&list,&QListWidget::itemClicked,this,[this](QListWidgetItem *item){
+            if(item->data(Qt::UserRole).isValid())navigation.setCurrentRow(0);
+        });
+        for(int i=0;i<navigation.count();++i) {
+            auto shortcut=new QShortcut(QKeySequence(QString("Ctrl+%1").arg(i+1)),this);
+            connect(shortcut,&QShortcut::activated,this,[this,i]{ navigation.setCurrentRow(i); });
+        }
+        side->addWidget(Ui::rule());
+        auto footer=new QHBoxLayout;
+        auto more=Ui::tool("application-menu","Menu",true);
         more->setPopupMode(QToolButton::InstantPopup);
         auto options = new QMenu(more);
         more->setMenu(options);
-        tabs.setCornerWidget(more);
+        footer->addWidget(more);
+        footer->addStretch();
+        auto retry=Ui::tool("view-refresh","Refresh outputs");
+        footer->addWidget(retry);
+        connect(retry,&QToolButton::clicked,this,[this]{run({"status"});});
+        side->addLayout(footer);
         options->addAction("Refresh", QKeySequence::Refresh, [this] { run({"status"}); });
         options->addAction("Restore desktop", [this] { run({"restore"}); });
         trayOption = options->addAction("Close to system tray");
@@ -325,25 +430,17 @@ class Window : public QMainWindow {
         });
         trayOption->setChecked(trayOption->isEnabled() && QSettings().value("tray").toBool());
         options->addAction("Quit manager (keep outputs)", QKeySequence::Quit, [] { qApp->quit(); });
-        auto v = new QVBoxLayout(&displays);
-        auto top = new QHBoxLayout;
-        v->addLayout(top, 1);
-        top->addWidget(&list);
-        top->addWidget(&canvas, 1);
-        list.setFixedWidth(184);
-        list.setSpacing(3);
+        auto v = Ui::page(&displays);
         auto button = [this](QBoxLayout *l, QString label, auto action) {
             auto b = new QPushButton(label);
             l->addWidget(b);
             connect(b, &QPushButton::clicked, this, action);
             return b;
         };
-        auto bar = new QHBoxLayout;
-        v->addLayout(bar);
-        add = button(bar, "Add display…", [this] { dialog(); });
-        add->setIcon(QIcon::fromTheme("list-add"));
-        bar->addStretch();
-        button(bar, "Identify", [this] {
+        auto bar=Ui::heading(v,"Display layout");
+        auto identify=Ui::tool("view-visible","Identify",true);
+        bar->addWidget(identify);
+        connect(identify,&QToolButton::clicked,this,[this] {
             for (auto screen : QGuiApplication::screens()) {
                 auto l = new QLabel(screen->name(), nullptr, Qt::FramelessWindowHint);
                 l->setScreen(screen);
@@ -353,22 +450,49 @@ class Window : public QMainWindow {
                 QTimer::singleShot(2500, l, &QObject::deleteLater);
             }
         });
-        v->addWidget(&summary);
+        add = button(bar, "Add display…", [this] { dialog(); });
+        add->setIcon(QIcon::fromTheme("list-add"));
+        v->addWidget(&canvas,1);
+        auto selected=new QHBoxLayout;
+        selection=Ui::title({},1);
+        selection->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Preferred);
+        selection->setMinimumWidth(0);
+        selection->setWordWrap(true);
+        copyName=Ui::tool("edit-copy","Copy connector name");
+        connect(copyName,&QToolButton::clicked,this,[this]{
+            QApplication::clipboard()->setText(canvas.selected);
+            QToolTip::showText(copyName->mapToGlobal(QPoint(0,copyName->height())),"Connector copied", copyName);
+        });
+        selected->addWidget(selection);
+        selected->addWidget(copyName);
+        selected->addStretch();
+        selected->addWidget(&summary);
+        v->addLayout(selected);
+        readOnlyInfo=Ui::note({});
+        v->addWidget(readOnlyInfo);
         v->addWidget(&editor);
+        v->addWidget(Ui::rule());
         editor.name.setReadOnly(true);
         editor.name.setToolTip("Connector names are fixed for the lifetime of a stream.");
         auto bottom = new QHBoxLayout;
         v->addLayout(bottom);
-        remove = button(bottom, "Remove", [this] { run({"remove", current["managed"].toString()}); });
+        remove = button(bottom, "Remove", [this] {
+            if (current["sunshine"].toBool() && QMessageBox::question(this,"End Sunshine display","Removing the display can interrupt capture. Continue?",QMessageBox::Yes|QMessageBox::Cancel,QMessageBox::Cancel)!=QMessageBox::Yes)return;
+            run({"remove", current["managed"].toString()});
+        });
+        remove->setIcon(QIcon::fromTheme("list-remove"));
         toggle = button(bottom, "", [this] {
             run({current["enabled"].toBool() ? "disable" : "enable", current["managed"].toString()});
         });
-        button(bottom, "Save profile…", [this] { dialog({}, true); });
+        saveDisplay=button(bottom, "Save profile…", [this] { dialog({}, true); });
+        saveDisplay->setIcon(QIcon::fromTheme("document-save-as"));
         bottom->addStretch();
         reset = button(bottom, "Revert", [this] { select(canvas.selected); });
         apply =
             button(bottom, "Apply", [this] { run({"update", compact(editor.value()), "--preview"}); });
         apply->setDefault(true);
+        apply->setIcon(QIcon::fromTheme("dialog-ok-apply"));
+        reset->setIcon(QIcon::fromTheme("edit-undo"));
         connect(&list, &QListWidget::currentItemChanged, [this](auto l) {
             if (l && l->data(Qt::UserRole).isValid())
                 select(l->data(Qt::UserRole).toString());
@@ -393,15 +517,21 @@ class Window : public QMainWindow {
                     }
             canvas.update();
         };
-        auto lib = new QVBoxLayout(&profiles);
-        lib->addWidget(&library);
+        auto lib = Ui::page(&profiles);
+        auto profilesHeading=Ui::heading(lib,"Display profiles");
+        button(profilesHeading,"New profile…",[this]{dialog({},true);})->setIcon(QIcon::fromTheme("list-add"));
+        lib->addWidget(Ui::rule());
+        lib->addWidget(Ui::note("Save a fixed mode for a game or client. Select it in Streaming to generate Sunshine commands."));
+        lib->addWidget(&library,1);
+        detail.setWordWrap(true);
+        detail.setTextFormat(Qt::PlainText);
         lib->addWidget(&detail);
         auto actions = new QHBoxLayout;
         lib->addLayout(actions);
         auto profile = [this] {
             return library.currentItem() ? library.currentItem()->text() : QString();
         };
-        button(actions, "New…", [this] { dialog({}, true); });
+
         auto edit = button(actions, "Edit…", [=, this] { dialog(profile(), true); });
         auto dup = button(actions, "Duplicate…", [=, this] { dialog(profile(), true, true); });
         auto del = button(actions, "Delete", [=, this] {
@@ -414,27 +544,33 @@ class Window : public QMainWindow {
         connect(&library, &QListWidget::currentTextChanged, [=, this](QString n) {
             for (auto b : {edit, dup, del, activate})
                 b->setEnabled(!n.isEmpty());
-            detail.setText(modeText(state["profiles"].toObject()[n].toObject()));
+            auto c=state["profiles"].toObject()[n].toObject();
+            detail.setText(c["name"].toString()+"    ·    "+modeText(c)+QString("    ·    %1% scale    ·    ").arg(c["scale"].toDouble()*100) + (c["primary"].toBool()?"Primary":"Secondary"));
         });
         for (auto b : {edit, dup, del, activate})
             b->setEnabled(false);
-        auto diag = new QVBoxLayout(&diagnostics);
+        auto diag = Ui::page(&diagnostics);
+        auto tools = Ui::heading(diag,"Diagnostics");
+        button(tools,"Refresh",[this]{run({"status"});})->setIcon(QIcon::fromTheme("view-refresh"));
+        diag->addWidget(Ui::rule());
+        auto bench=new QHBoxLayout;
+        testOutput.setAccessibleName("Test display");
+        testOutput.setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+        bench->addWidget(&testOutput,1);
+        diag->addLayout(bench);
         report.setReadOnly(true);
-        diag->addWidget(&report);
-        auto tools = new QHBoxLayout;
-        diag->addLayout(tools);
-        button(tools, "Refresh", [this] { run({"status"}); });
-        button(tools, "Measure selected output…", [this] {
-            if (!current["enabled"].toBool()) {
+        diag->addWidget(&report,1);
+        button(bench, "Measure presentation…", [this] {
+            auto id=testOutput.currentData().toString();
+            if (id.isEmpty()) {
                 message.setText("Select an active output under Displays.");
                 return;
             }
             if (QMessageBox::question(this, "Presentation feedback",
-                                      "Show a fullscreen test for 4.5 seconds on " + canvas.selected +
+                                      "Show a fullscreen test for 4.5 seconds on " + id +
                                           "?") == QMessageBox::Yes)
-                run({"measure", canvas.selected});
+                run({"measure", id});
         });
-        tools->addStretch();
         button(tools, "Export JSON…", [this] {
             auto path = QFileDialog::getSaveFileName(this, "Diagnostics", "phantom.json");
             if (path.isEmpty())

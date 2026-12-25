@@ -6,6 +6,8 @@ using Stream = zkde_screencast_stream_unstable_v1;
 struct Lease {
     Stream *stream = nullptr;
     QString error;
+    QString streamOwner;
+    bool releaseAfterPreview = false;
     uint node = 0;
     static inline const zkde_screencast_stream_unstable_v1_listener listener = {
         [](void *p, Stream *) { static_cast<Lease *>(p)->error = "KWin closed the stream."; },

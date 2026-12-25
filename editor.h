@@ -10,7 +10,7 @@ class Editor : public QWidget {
     QLabel error;
     std::function<void()> changed;
     bool loading = false;
-    Editor() {
+    explicit Editor(bool inlineEditor = false) {
         auto grid = new QGridLayout(this);
         grid->setContentsMargins(0, 0, 0, 0);
         grid->setHorizontalSpacing(12);
@@ -18,12 +18,13 @@ class Editor : public QWidget {
         auto field = [&](QString title, QWidget *v, int r, int col) {
             auto l = new QLabel(title);
             l->setBuddy(v);
-            grid->addWidget(l, r, col);
+            grid->addWidget(l, r, col, Qt::AlignRight | Qt::AlignVCenter);
             grid->addWidget(v, r, col + 1);
         };
-        field("&Name", &name, 0, 0);
+        if(!inlineEditor)field("&Name", &name, 0, 0);
+        else {name.setParent(this);name.hide();}
         field("&Resolution", &preset, 1, 0);
-        preset.addItems({"1280 × 720", "1920 × 1080", "2560 × 1440", "2560 × 1600", "3440 × 1440",
+        preset.addItems({"1280 × 720","1280 × 800","1920 × 1080","1920 × 1200", "2560 × 1440", "2560 × 1600", "3440 × 1440",
                          "3840 × 2160", "Custom"});
         auto pair = new QHBoxLayout;
         for (auto s : {&w, &h}) {
@@ -33,16 +34,16 @@ class Editor : public QWidget {
         }
         w.setAccessibleName("Width");
         h.setAccessibleName("Height");
-        grid->addLayout(pair, 2, 1);
-        field("Refresh (H&z)", &rate, 3, 0);
+        grid->addLayout(pair, inlineEditor?4:2, 1);
+        field("Refresh (H&z)", &rate, inlineEditor?2:3, 0);
         rate.setEditable(true);
         rate.addItems({"30", "60", "90", "100", "120", "144", "165", "180", "240"});
-        field("&Scale", &scale, 0, 2);
+        field("&Scale", &scale, inlineEditor?1:0, 2);
         for (int i = 100; i <= 300; i += 25)
             scale.addItem(QString::number(i) + "%");
-        field("&Orientation", &rotation, 1, 2);
+        field("&Orientation", &rotation, inlineEditor?2:1, 2);
         rotation.addItems({"Landscape", "Portrait left", "Inverted", "Portrait right"});
-        field("&Placement", &place, 2, 2);
+        field("&Placement", &place, inlineEditor?3:2, 2);
         place.addItems({"Right of layout", "Coordinates"});
         auto coords = new QHBoxLayout;
         for (auto s : {&x, &y}) {
@@ -50,26 +51,27 @@ class Editor : public QWidget {
             s->setPrefix(s == &x ? "X  " : "Y  ");
             coords->addWidget(s);
         }
-        grid->addLayout(coords, 3, 3);
-        grid->addWidget(&primary, 4, 1);
+        grid->addLayout(coords, inlineEditor?4:3, 3);
+        grid->addWidget(&primary, inlineEditor?3:4, 1);
         grid->addWidget(&error, 5, 0, 1, 4);
         error.setWordWrap(true);
         error.hide();
         grid->setColumnStretch(1, 1);
         grid->setColumnStretch(3, 1);
         connect(&preset, &QComboBox::currentIndexChanged, [this](int i) {
-            bool custom = i == 6;
-            w.setEnabled(custom);
-            h.setEnabled(custom);
+            bool custom = i == preset.count()-1;
+            w.setVisible(custom);
+            h.setVisible(custom);
             if (!custom && i >= 0) {
                 auto dims = preset.currentText().split(" × ");
                 w.setValue(dims.first().toInt());
                 h.setValue(dims.last().toInt());
             }
+            refresh();
         });
         connect(&place, &QComboBox::currentIndexChanged, [this](int i) {
-            x.setEnabled(i);
-            y.setEnabled(i);
+            x.setVisible(i);
+            y.setVisible(i);
             refresh();
         });
         for (auto s : {&w, &h, &x, &y})
@@ -115,16 +117,16 @@ class Editor : public QWidget {
         preset.setCurrentIndex(i < 0 ? 6 : i);
         w.setValue(c["width"].toInt());
         h.setValue(c["height"].toInt());
-        w.setEnabled(i < 0);
-        h.setEnabled(i < 0);
+        w.setVisible(i < 0);
+        h.setVisible(i < 0);
         rate.setCurrentText(QString::number(c["refresh"].toDouble()));
         rotation.setCurrentIndex(rotations.indexOf(c["rotation"].toString()));
         scale.setCurrentIndex(qRound((c["scale"].toDouble() - 1) * 4));
         place.setCurrentIndex(c.contains("x"));
         x.setValue(c["x"].toInt());
         y.setValue(c["y"].toInt());
-        x.setEnabled(place.currentIndex());
-        y.setEnabled(place.currentIndex());
+        x.setVisible(place.currentIndex());
+        y.setVisible(place.currentIndex());
         primary.setChecked(c["primary"].toBool());
         loading = false;
         refresh();
