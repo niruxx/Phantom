@@ -1,6 +1,6 @@
 #pragma once
 #include "model.h"
-#include <QtWidgets>
+#include "motion.h"
 class Editor : public QWidget {
   public:
     QLineEdit name;
@@ -60,8 +60,8 @@ class Editor : public QWidget {
         grid->setColumnStretch(3, 1);
         connect(&preset, &QComboBox::currentIndexChanged, [this](int i) {
             bool custom = i == preset.count()-1;
-            w.setVisible(custom);
-            h.setVisible(custom);
+            Motion::fold(&w, custom);
+            Motion::fold(&h, custom);
             if (!custom && i >= 0) {
                 auto dims = preset.currentText().split(" × ");
                 w.setValue(dims.first().toInt());
@@ -70,8 +70,8 @@ class Editor : public QWidget {
             refresh();
         });
         connect(&place, &QComboBox::currentIndexChanged, [this](int i) {
-            x.setVisible(i);
-            y.setVisible(i);
+            Motion::fold(&x, i);
+            Motion::fold(&y, i);
             refresh();
         });
         for (auto s : {&w, &h, &x, &y})
@@ -102,10 +102,10 @@ class Editor : public QWidget {
         try {
             validate(value());
             error.clear();
-            error.hide();
+            Motion::fold(&error, false);
         } catch (QString e) {
             error.setText(e);
-            error.show();
+            Motion::fold(&error, true);
         }
         if (changed)
             changed();
@@ -114,19 +114,19 @@ class Editor : public QWidget {
         loading = true;
         name.setText(c["name"].toString());
         int i = preset.findText(QString("%1 × %2").arg(c["width"].toInt()).arg(c["height"].toInt()));
-        preset.setCurrentIndex(i < 0 ? 6 : i);
+        preset.setCurrentIndex(i < 0 ? preset.count() - 1 : i);
         w.setValue(c["width"].toInt());
         h.setValue(c["height"].toInt());
-        w.setVisible(i < 0);
-        h.setVisible(i < 0);
+        Motion::fold(&w, i < 0);
+        Motion::fold(&h, i < 0);
         rate.setCurrentText(QString::number(c["refresh"].toDouble()));
         rotation.setCurrentIndex(rotations.indexOf(c["rotation"].toString()));
         scale.setCurrentIndex(qRound((c["scale"].toDouble() - 1) * 4));
         place.setCurrentIndex(c.contains("x"));
         x.setValue(c["x"].toInt());
         y.setValue(c["y"].toInt());
-        x.setVisible(place.currentIndex());
-        y.setVisible(place.currentIndex());
+        Motion::fold(&x, place.currentIndex());
+        Motion::fold(&y, place.currentIndex());
         primary.setChecked(c["primary"].toBool());
         loading = false;
         refresh();

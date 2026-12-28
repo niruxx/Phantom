@@ -1,5 +1,5 @@
 #pragma once
-#include <QtWidgets>
+#include "titlebar.h"
 
 namespace Ui {
 inline QFrame *rule(QFrame::Shape shape = QFrame::HLine) {
@@ -37,15 +37,23 @@ inline QToolButton *tool(QString icon, QString text, bool withText = false) {
     return b;
 }
 inline QHBoxLayout *heading(QVBoxLayout *page, QString text) {
+    // This row is also the title bar, so it leaves room for the window buttons.
     auto h = new QHBoxLayout;
-    h->addWidget(title(text,3));
+    const int buttons = buttonsWidth(windowButtons().right.size());
+    h->setContentsMargins(0,0,buttons ? buttons + 8 : 0,0);
+    auto label = title(text);
+    auto f = label->font();
+    f.setPixelSize(24);
+    label->setFont(f);
+    label->setMinimumHeight(controlSize);
+    h->addWidget(label);
     h->addStretch();
     page->addLayout(h);
     return h;
 }
 inline QVBoxLayout *page(QWidget *w) {
     auto v = new QVBoxLayout(w);
-    v->setContentsMargins(18,14,18,14);
+    v->setContentsMargins(18,pageTop,18,14);
     v->setSpacing(12);
     return v;
 }
