@@ -35,11 +35,11 @@ class StreamSetup : public QWidget {
     void updateCommands() {
         auto n = name.text().trimmed();
         bool fixed = mode.currentIndex()>0;
-        primary.setVisible(!fixed);
-        rounding.setVisible(!fixed);
+        Motion::fold(&primary, !fixed);
+        Motion::fold(&rounding, !fixed);
         auto profile = mode.currentText();
         auto c = profiles.value(profile).toObject();
-        description->setText(fixed ? modeText(c) + QString("    ·    %1% scale    ·    %2").arg(c["scale"].toDouble()*100).arg(c["primary"].toBool()?"Primary":"Secondary")
+        Motion::setText(description, fixed ? modeText(c) + QString("    ·    %1% scale    ·    %2").arg(c["scale"].toDouble()*100).arg(c["primary"].toBool()?"Primary":"Secondary")
                                    : "Use the resolution and frame rate requested by Moonlight. Only SDR is supported.");
         auto set = [](QLineEdit &line, QString value) {
             line.setText(value);
@@ -52,6 +52,11 @@ class StreamSetup : public QWidget {
                   "For Sunshine commands, use letters, digits, spaces, underscores, dots or hyphens.");
             return arg.contains(' ') ? "\"" + arg + "\"" : arg;
         };
+        auto report = [this](const QString &text) {
+            if (!text.isEmpty())
+                Motion::setText(notice, text);
+            Motion::fold(notice, !text.isEmpty());
+        };
         try {
             auto config = defaults();config["name"]=n;validate(config);
             const auto exe = quote(QCoreApplication::applicationFilePath());
@@ -62,14 +67,13 @@ class StreamSetup : public QWidget {
             set(stop,exe + " stream stop " + quote(n));
             set(output,connector(n));
             for(auto b:copy)b->setEnabled(true);
-            notice->setText(inUse.contains(n) ? "This name is in use. Choose a different name or remove the existing display before launch." : QString());
+            report(inUse.contains(n) ? "This name is in use. Choose a different name or remove the existing display before launch." : QString());
             settings.setValue("stream/name",n);
         } catch(const QString &error) {
             for(auto l:{&start,&stop,&output})l->clear();
             for(auto b:copy)b->setEnabled(false);
-            notice->setText(error);
+            report(error);
         }
-        notice->setVisible(!notice->text().isEmpty());
     }
   public:
     StreamSetup() {
@@ -130,7 +134,7 @@ class StreamSetup : public QWidget {
             auto o=value.toObject();
             if(o["sunshine"].toBool()) sessions<<o["managed"].toString()+"    "+modeText(o);
         }
-        active->setText(sessions.isEmpty()?"No active Sunshine displays. Each app needs a unique display name.":
+        Motion::setText(active, sessions.isEmpty()?"No active Sunshine displays. Each app needs a unique display name.":
                         "Sunshine displays    ·    " + sessions.join("    /    "));
         updateCommands();
     }

@@ -293,11 +293,10 @@ struct Manager {
             for (auto n : cast.leases.keys())
                 if (o["name"] == connector(n)) {
                     o["managed"] = n;
-                    if (isStream(n)) {
+                    if (isStream(n))
                         o["sunshine"] = true;
-                        if (saved[n].contains("requestedHz"))
-                            o["requestedHz"] = saved[n]["requestedHz"];
-                    }
+                    if (saved[n].contains("requestedHz"))
+                        o["requestedHz"] = saved[n]["requestedHz"];
                     o["node"] = int(cast.leases[n]->node);
                 }
             outputs.append(o);
@@ -380,7 +379,7 @@ struct Manager {
         if (op == "remove" || op == "disable" || op == "enable") {
             check(a.size() == 1 && saved.contains(n), "Unknown managed display.");
             if (op == "enable")
-                start(saved[n]);
+                start(saved[n], false, true);
             else {
                 release(n);
                 if (op == "remove")
@@ -418,7 +417,7 @@ struct Manager {
         bool live = cast.leases.contains(n);
         check(op == "create" || live, "Enable the display first.");
         auto snapshot = timed ? discover() : Rows{};
-        start(c, op == "update");
+        start(c, op == "update", true);
         if (timed) {
             undo = [=, this] {
                 if (live)

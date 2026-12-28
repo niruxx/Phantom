@@ -59,7 +59,11 @@ if "$p" list | grep Sofa; then exit 1; fi
 SUNSHINE_CLIENT_WIDTH=1920 SUNSHINE_CLIENT_HEIGHT=1080 SUNSHINE_CLIENT_FPS=144 "$p" stream start Fast --allow-rounded-hz --json | grep Virtual-Phantom-Fast
 "$p" stream stop Fast
 "$p" profile delete Work
-if "$p" create --name Rate --refresh 144; then "$p" remove Rate; else "$p" list | grep -q Rate && exit 1; fi
+"$p" create --name Rate --refresh 144
+"$p" status --json | grep "requestedHz..144"
+"$p" disable Rate
+"$p" enable Rate
+"$p" remove Rate
 "$p" create --name Timeout --preview
 sleep 21
 if "$p" list | grep Timeout; then exit 1; fi

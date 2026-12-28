@@ -1,19 +1,24 @@
 #include "canvas.h"
 #include "editor.h"
 #include "streamsetup.h"
-class Window : public QMainWindow {
+class Window : public Ui::BlendedWindow {
+    QWidget *rail = nullptr;
     QStackedWidget tabs;
-    QListWidget navigation;
+    Motion::List navigation;
+    Ui::GlyphButton *spinner = nullptr;
+    bool opened = false;
     StreamSetup streaming;
     QLabel *selection, *readOnlyInfo;
     QToolButton *copyName;
     QPushButton *saveDisplay;
-    QComboBox testOutput;
+    // Pages must precede the member widgets they parent, so those are destroyed first.
     QWidget displays, profiles, diagnostics;
+    QComboBox testOutput;
     Canvas canvas;
-    QListWidget list, library;
+    Motion::List list, library;
     Editor editor{true};
-    QLabel summary, message, detail;
+    QLabel summary, detail;
+    Motion::Status message;
     QPlainTextEdit report;
     QSystemTrayIcon tray;
     QMenu menu;
@@ -45,11 +50,18 @@ class Window : public QMainWindow {
         refresh.stop();
         busy = true;
         tabs.setDisabled(true);
-        message.setText("Contacting KWin…");
+        spinner->setBusy(true);
+        message.clear();
+        // Most requests finish at once. Only slow ones need words.
+        QTimer::singleShot(600, this, [this] {
+            if (busy && message.text().isEmpty())
+                message.setText("Contacting KWin…");
+        });
         auto p = new QProcess(this);
         connect(p, &QProcess::errorOccurred, this, [this, p](QProcess::ProcessError e) {
             if (e == QProcess::FailedToStart) {
                 busy = false;
+                spinner->setBusy(false);
                 tabs.setEnabled(true);
                 message.setText(p->errorString());
                 p->deleteLater();
@@ -59,6 +71,7 @@ class Window : public QMainWindow {
             auto result = parse(p->readAllStandardOutput());
             p->deleteLater();
             busy = false;
+            spinner->setBusy(false);
             tabs.setEnabled(true);
             message.clear();
             if (!result["ok"].toBool()) {
@@ -70,6 +83,7 @@ class Window : public QMainWindow {
             if (args.first() == "measure") {
                 measurement = result;
                 showMeasurement();
+                Motion::appear(&report);
                 return;
             }
             if (args.first() == "status") {
@@ -90,6 +104,18 @@ class Window : public QMainWindow {
                         box.reject();
                 };
                 connect(&timer, &QTimer::timeout, &box, tick);
+                // The bar drains over the same 19 seconds as the countdown.
+                QProgressBar left;
+                left.setTextVisible(false);
+                left.setRange(0, 19000);
+                left.setValue(19000);
+                if (auto grid = qobject_cast<QGridLayout *>(box.layout()))
+                    grid->addWidget(&left, grid->rowCount(), 0, 1, grid->columnCount());
+                QPropertyAnimation drain(&left, "value");
+                drain.setDuration(19000);
+                drain.setStartValue(19000);
+                drain.setEndValue(0);
+                drain.start();
                 tick();
                 timer.start(1000);
                 run({box.exec() == QMessageBox::Yes ? "confirm" : "revert"});
@@ -232,25 +258,25 @@ class Window : public QMainWindow {
         bool own = current.value("managed").isString(), live = current["enabled"].toBool();
         bool stream=current["sunshine"].toBool();
         auto friendly=current.value("managed").toString(id);
-        selection->setText(id.isEmpty()?"No display selected":friendly);
+        Motion::setText(selection, id.isEmpty()?"No display selected":friendly);
         selection->setToolTip(id);
-        summary.setText(id.isEmpty()?QString():QString("%1    ·    %2% scale    ·    X %3   Y %4")
+        Motion::setText(&summary, id.isEmpty()?QString():QString("%1    ·    %2% scale    ·    X %3   Y %4")
             .arg(modeText(current)).arg(current["scale"].toDouble()*100).arg(current["x"].toInt()).arg(current["y"].toInt()));
-        copyName->setVisible(!id.isEmpty());
+        Motion::reveal(copyName, !id.isEmpty());
         copyName->setToolTip("Copy connector name    " + id);
         auto canEdit=own&&live&&!stream;
-        editor.setVisible(canEdit);
-        readOnlyInfo->setVisible(!canEdit);
-        readOnlyInfo->setText(id.isEmpty()?"Add a virtual display to begin.":
+        Motion::fold(&editor, canEdit);
+        Motion::fold(readOnlyInfo, !canEdit);
+        if (!canEdit) Motion::setText(readOnlyInfo, id.isEmpty()?"Add a virtual display to begin.":
             stream ? "Sunshine owns this display. The undo command releases it when the application ends.":
             !own ? "Managed outside Phantom. Use Plasma Display Configuration to change this output." :
             "Display disabled. Enable it to edit the layout.");
-        toggle->setVisible(own&&!stream);
+        Motion::reveal(toggle, own&&!stream);
         toggle->setText(live ? "Disable" : "Enable");
-        remove->setVisible(own);
+        Motion::reveal(remove, own);
         remove->setText(stream?"End display…":"Remove");
-        saveDisplay->setVisible(!id.isEmpty() && current["width"].toInt()>0);
-        for (auto b : {apply, reset}) b->setVisible(canEdit);
+        Motion::reveal(saveDisplay, !id.isEmpty() && current["width"].toInt()>0);
+        for (auto b : {apply, reset}) Motion::reveal(b, canEdit);
         if (canEdit) {
             auto c = current;
             c["name"] = c["managed"];
@@ -280,7 +306,7 @@ class Window : public QMainWindow {
         if (!profile.isEmpty())
             choices.setCurrentText(profile);
         else if (save && sender()==saveDisplay) {
-            if(editor.isVisible()) form.load(editor.value());
+            if(Motion::shown(&editor)) form.load(editor.value());
             else {
                 auto c = defaults();
                 for (auto k : {"width","height","scale","rotation","refresh"})
@@ -291,7 +317,7 @@ class Window : public QMainWindow {
         }
         if (save && !copy && !profile.isEmpty())
             title.setReadOnly(true);
-        auto info = new QLabel("KWin starts at 60 Hz. Custom modes require exact readback.");
+        auto info = new QLabel("KWin starts at 60 Hz. KWin may round custom rates by up to 0.25 Hz.");
         layout->addWidget(info);
         QDialogButtonBox buttons(QDialogButtonBox::Cancel);
         auto ok = buttons.addButton(save ? "Save profile" : "Create", QDialogButtonBox::AcceptRole);
@@ -304,11 +330,15 @@ class Window : public QMainWindow {
             ok->setEnabled(form.error.text().isEmpty() && (!save || !title.text().trimmed().isEmpty()) &&
                            !duplicate);
             info->setText(duplicate ? "Profile already exists."
-                                    : "KWin starts at 60 Hz. Custom modes require exact readback.");
+                                    : "KWin starts at 60 Hz. KWin may round custom rates by up to 0.25 Hz.");
         };
         connect(&title, &QLineEdit::textChanged, &d, form.changed);
         form.refresh();
         d.resize(610, d.sizeHint().height());
+        QTimer::singleShot(0, &d, [&] {
+            Motion::appear(save ? static_cast<QWidget *>(&title) : &choices, 8, Motion::normal);
+            Motion::appear(&form, 14, Motion::slow);
+        });
         if (d.exec() != QDialog::Accepted)
             return;
         if (save)
@@ -318,11 +348,29 @@ class Window : public QMainWindow {
             run({"create", compact(form.value()), "--preview"});
         }
     }
+    bool isTitleBar(QPoint p) const override {
+        return p.y() < (p.x() < rail->width() ? navigation.mapTo(this, QPoint()).y()
+                                             : Ui::pageTop + Ui::controlSize + 8);
+    }
+    void tintSidebar() {
+        auto colors = palette();
+        for (auto role : {QPalette::Window, QPalette::Base})
+            colors.setColor(role, Ui::sidebarColor(palette()));
+        rail->setPalette(colors);
+    }
     void changeEvent(QEvent *event) override {
-        QMainWindow::changeEvent(event);
+        BlendedWindow::changeEvent(event);
+        if (event->type() == QEvent::PaletteChange && rail)
+            tintSidebar();
         if (event->type() == QEvent::ActivationChange && isActiveWindow() && loaded && !busy && !dirty &&
             message.text().isEmpty())
             refresh.start();
+    }
+    void showEvent(QShowEvent *event) override {
+        BlendedWindow::showEvent(event);
+        if (std::exchange(opened, true))
+            return;
+        QTimer::singleShot(0, this, [this] { Motion::appear(tabs.currentWidget(), 10, Motion::slow); });
     }
     void closeEvent(QCloseEvent *e) override {
         if (tray.isVisible()) {
@@ -335,27 +383,41 @@ class Window : public QMainWindow {
     Window() {
         setWindowTitle("Phantom");
         resize(1000,690);
-        setMinimumSize(780,570);
+        setMinimumSize(850,570);
         setWindowIcon(QIcon::fromTheme("phantom", QIcon(":/phantom.svg")));
-        auto root=new QWidget;
+        auto root=new Ui::Surface;
         setCentralWidget(root);
         auto outer=new QHBoxLayout(root);
         outer->setContentsMargins(0,0,0,0);
         outer->setSpacing(0);
-        auto rail=new QWidget;
-        rail->setAutoFillBackground(true);
-        rail->setBackgroundRole(QPalette::Base);
-        rail->setFixedWidth(qBound(175,fontMetrics().horizontalAdvance("Virtual displays")+72,220));
+        rail=new QWidget;
+        root->rail=rail;
+        tintSidebar();
+        rail->setFixedWidth(256);
         auto side=new QVBoxLayout(rail);
-        side->setContentsMargins(9,12,9,9);
+        side->setContentsMargins(9,(Ui::windowButtons().left.isEmpty()?0:36)+16,9,9);
         side->setSpacing(8);
         auto brand=new QHBoxLayout;
-        brand->setContentsMargins(6,0,0,5);
+        brand->setContentsMargins(9,0,5,8);
+        brand->setSpacing(4);
         auto logo=new QLabel;
         logo->setPixmap(windowIcon().pixmap(QSize(32,32),devicePixelRatioF()));
         brand->addWidget(logo);
-        brand->addWidget(Ui::title("Phantom",3));
+        brand->addSpacing(8);
+        auto wordmark=Ui::title("Phantom");
+        auto wordmarkFont=wordmark->font();
+        wordmarkFont.setPixelSize(19);
+        wordmark->setFont(wordmarkFont);
+        brand->addWidget(wordmark);
         brand->addStretch();
+        auto retry=new Ui::GlyphButton("refresh","Refresh outputs",Ui::controlSize);
+        brand->addWidget(retry);
+        spinner=retry;
+        connect(retry,&QAbstractButton::clicked,this,[this]{run({"status"});});
+        auto more=new Ui::GlyphButton("menu","Menu",Ui::controlSize);
+        brand->addWidget(more);
+        auto options = new QMenu(more);
+        connect(more,&QAbstractButton::clicked,this,[=]{options->popup(more->mapToGlobal(QPoint(0,more->height()+4)));});
         side->addLayout(brand);
         auto pages=new QVBoxLayout;
         pages->setContentsMargins(0,0,0,0);
@@ -367,7 +429,6 @@ class Window : public QMainWindow {
         message.setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
         pages->addWidget(&message);
         outer->addWidget(rail);
-        outer->addWidget(Ui::rule(QFrame::VLine));
         outer->addLayout(pages,1);
         for(auto view:{&navigation,&list}){
             view->setFrameShape(QFrame::NoFrame);
@@ -392,6 +453,7 @@ class Window : public QMainWindow {
         side->addWidget(Ui::rule());
         side->addWidget(&list,1);
         connect(&navigation,&QListWidget::currentRowChanged,&tabs,&QStackedWidget::setCurrentIndex);
+        connect(&tabs,&QStackedWidget::currentChanged,this,[this]{ Motion::appear(tabs.currentWidget(),10,Motion::slow); });
         navigation.setCurrentRow(0);
         connect(&list,&QListWidget::itemClicked,this,[this](QListWidgetItem *item){
             if(item->data(Qt::UserRole).isValid())navigation.setCurrentRow(0);
@@ -400,18 +462,6 @@ class Window : public QMainWindow {
             auto shortcut=new QShortcut(QKeySequence(QString("Ctrl+%1").arg(i+1)),this);
             connect(shortcut,&QShortcut::activated,this,[this,i]{ navigation.setCurrentRow(i); });
         }
-        side->addWidget(Ui::rule());
-        auto footer=new QHBoxLayout;
-        auto more=Ui::tool("application-menu","Menu",true);
-        more->setPopupMode(QToolButton::InstantPopup);
-        auto options = new QMenu(more);
-        more->setMenu(options);
-        footer->addWidget(more);
-        footer->addStretch();
-        auto retry=Ui::tool("view-refresh","Refresh outputs");
-        footer->addWidget(retry);
-        connect(retry,&QToolButton::clicked,this,[this]{run({"status"});});
-        side->addLayout(footer);
         options->addAction("Refresh", QKeySequence::Refresh, [this] { run({"status"}); });
         options->addAction("Restore desktop", [this] { run({"restore"}); });
         trayOption = options->addAction("Close to system tray");
@@ -430,6 +480,9 @@ class Window : public QMainWindow {
         });
         trayOption->setChecked(trayOption->isEnabled() && QSettings().value("tray").toBool());
         options->addAction("Quit manager (keep outputs)", QKeySequence::Quit, [] { qApp->quit(); });
+        addActions(options->actions()); // Keeps the shortcuts active while the menu is closed.
+        addWindowControls();
+        navigation.setFocus();
         auto v = Ui::page(&displays);
         auto button = [this](QBoxLayout *l, QString label, auto action) {
             auto b = new QPushButton(label);
@@ -504,6 +557,7 @@ class Window : public QMainWindow {
             editor.y.setValue(p.y());
         };
         editor.changed = [this] {
+            if (!Motion::shown(&editor)) return;
             dirty = true;
             apply->setEnabled(editor.error.text().isEmpty());
             reset->setEnabled(true);
@@ -545,7 +599,7 @@ class Window : public QMainWindow {
             for (auto b : {edit, dup, del, activate})
                 b->setEnabled(!n.isEmpty());
             auto c=state["profiles"].toObject()[n].toObject();
-            detail.setText(c["name"].toString()+"    ·    "+modeText(c)+QString("    ·    %1% scale    ·    ").arg(c["scale"].toDouble()*100) + (c["primary"].toBool()?"Primary":"Secondary"));
+            Motion::setText(&detail, c["name"].toString()+"    ·    "+modeText(c)+QString("    ·    %1% scale    ·    ").arg(c["scale"].toDouble()*100) + (c["primary"].toBool()?"Primary":"Secondary"));
         });
         for (auto b : {edit, dup, del, activate})
             b->setEnabled(false);
@@ -591,6 +645,13 @@ class Window : public QMainWindow {
         connect(qApp, &QGuiApplication::screenAdded, this, [this] { refresh.start(); });
         connect(qApp, &QGuiApplication::screenRemoved, this, [this] { refresh.start(); });
         run({"status"});
+    }
+    ~Window() override {
+        // A request may still be running. Its result must not reach a half-destroyed window.
+        for (auto p : findChildren<QProcess *>())
+            p->disconnect(this);
+        // Pages leave the stack one by one here, which must not start a transition.
+        tabs.disconnect(this);
     }
 };
 int gui(int argc, char **argv) {

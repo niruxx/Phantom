@@ -6,7 +6,7 @@ Phantom manages virtual displays in an existing KDE Plasma Wayland session. It u
 
 Use Linux with a C++20 compiler, CMake 3.22+, Ninja, pkg-config, Qt 6 Core, Network, Widgets, SVG and Wayland platform support, libwayland-client and wayland-scanner. Runtime requires Plasma Wayland, PipeWire and libkscreen with kscreen-doctor. The installed Breeze icon theme supplies standard actions. The protocol definitions are included. No custom compositor or privileged service is needed.
 
-On Arch, install base-devel, cmake, ninja, pkgconf, wayland, qt6-base, qt6-svg, libkscreen, kwin and pipewire. From this checkout run `makepkg -si` to build and install the local PKGBUILD, or use a user prefix.
+On Arch, the quickest route is the package from the [latest release](https://github.com/niruxx/Phantom/releases/latest), installed with `sudo pacman -U phantom-displays-*.pkg.tar.zst`. To build it yourself, install base-devel, cmake, ninja, pkgconf, wayland, qt6-base, qt6-svg, libkscreen, kwin and pipewire. From this checkout run `makepkg -si` to build and install the local PKGBUILD, or use a user prefix.
 
 ```sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$HOME/.local"
@@ -22,7 +22,7 @@ To uninstall, close the manager, run `phantom restore` then `phantom stop`. For 
 
 ## Everyday use
 
-Choose **Add display**. A stream starts at the requested pixel size. KScreen applies scale, rotation, placement, priority and an exact mode when available. Presets are requests. KWin cannot enumerate hypothetical modes before an output exists. 60 Hz is the conservative starting point. For example, a 144 Hz request on our test system generated 143.878 Hz at 1080p. Phantom rejected the mismatch. Enter the reported value explicitly to accept that rate.
+Choose **Add display**. A stream starts at the requested pixel size. KScreen applies scale, rotation, placement, priority and an exact mode when available. Presets are requests. KWin cannot enumerate hypothetical modes before an output exists. 60 Hz is the conservative starting point. For example, a 144 Hz request on our test system generated 143.878 Hz at 1080p. Phantom accepts a rate within 0.25 Hz of the request and reports the applied value. Larger mismatches are rejected. Sunshine stream hooks require an exact rate unless given --allow-rounded-hz.
 
 Select an owned display and drag it against a neighbor. Arrow keys move by one logical pixel and Shift moves by ten. Use Apply and confirm within the preview window. The service rolls back after 20 seconds without confirmation. Revert before Apply discards local edits. A resolution change recreates the stream and can interrupt capture or change its PipeWire node. Names are fixed at creation. Use a new name for an additional output.
 
