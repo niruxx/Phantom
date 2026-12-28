@@ -4,7 +4,7 @@ This roadmap lists planned features, open decisions, verification and technical 
 order within each section. Nothing here is a promise, and items marked **Investigate** may turn out not to be
 possible with KWin's private screencast protocol.
 
-Development happens on `main`, which uses Qt Widgets. The Qt Quick rebuild in `ui-redesign` is not being continued.
+Development happens on `main`, which uses Qt Widgets.
 
 ## Next: reliability
 
