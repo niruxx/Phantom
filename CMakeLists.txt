@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(Phantom VERSION 0.2.0 LANGUAGES C CXX)
+project(Phantom VERSION 2026.12 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 find_package(Qt6 REQUIRED COMPONENTS Widgets Network)
 find_package(PkgConfig REQUIRED)

@@ -1,0 +1,27 @@
+name: Fedora RPM
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rpm:
+    runs-on: ubuntu-latest
+    container: fedora:45
+    steps:
+      - run: dnf -y install git rpm-build redhat-rpm-config cmake ninja-build gcc-c++ pkgconf-pkg-config qt6-qtbase-devel wayland-devel desktop-file-utils
+      - uses: actions/checkout@v4
+      - run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          version=$(rpmspec -q --srpm --qf '%{VERSION}' phantom-displays.spec)
+          mkdir -p /tmp/rpm/SOURCES
+          git archive --prefix="phantom-displays-$version/" -o "/tmp/rpm/SOURCES/phantom-displays-$version.tar.gz" HEAD
+          rpmbuild --define '_topdir /tmp/rpm' -bb phantom-displays.spec
+          dnf -y install /tmp/rpm/RPMS/x86_64/phantom-displays-[0-9]*.rpm
+          phantom --help
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fedora-rpm
+          path: /tmp/rpm/RPMS/x86_64/phantom-displays-[0-9]*.rpm
+          if-no-files-found: error

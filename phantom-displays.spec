@@ -1,7 +1,7 @@
 # Create the source archive from a checkout:
-# git archive --prefix=phantom-displays-0.2.0/ -o phantom-displays-0.2.0.tar.gz HEAD
+# git archive --prefix=phantom-displays-2026.12/ -o phantom-displays-2026.12.tar.gz HEAD
 Name:           phantom-displays
-Version:        0.2.0
+Version:        2026.12
 Release:        1%{?dist}
 Summary:        Native virtual display manager for Plasma Wayland
 # The project itself declares no license; the bundled protocol XML files are LGPL/MIT.
@@ -50,5 +50,8 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/org.phantom.Displays.
 %{_datadir}/icons/hicolor/scalable/apps/phantom.svg
 
 %changelog
+* Thu Dec 31 2026 niruxxdaboi - 2026.12-1
+- Switch to calendar versioning
+
 * Tue Dec 29 2026 niruxxdaboi - 0.2.0-1
 - Initial Fedora package

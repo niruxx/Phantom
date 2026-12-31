@@ -1,6 +1,6 @@
 # Local checkout build. Run makepkg in the project root.
 pkgname=phantom-displays
-pkgver=0.2.0
+pkgver=2026.12
 pkgrel=1
 pkgdesc='Native virtual display manager for Plasma Wayland'
 arch=('x86_64')
